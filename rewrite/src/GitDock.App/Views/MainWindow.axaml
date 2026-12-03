@@ -1,0 +1,68 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:GitDock.App.ViewModels"
+        x:Class="GitDock.App.Views.MainWindow"
+        x:DataType="vm:MainViewModel"
+        Title="GitDock" Width="1200" Height="680">
+  <DockPanel Margin="16">
+    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="8">
+      <TextBox Width="520" Text="{Binding RepoPath}" PlaceholderText="Repository folder" />
+      <Button Name="BrowseButton" Content="Browse…" />
+      <Button Name="RefreshButton" Content="Refresh" IsEnabled="{Binding CanAct}" />
+    </StackPanel>
+    <StackPanel DockPanel.Dock="Top" Margin="0,12,0,0" Orientation="Horizontal" Spacing="8">
+      <TextBox Width="320" Text="{Binding TaskName}" PlaceholderText="Name a new task (optional)" />
+      <Button Name="TaskButton" Content="Start a task" IsEnabled="{Binding CanAct}" />
+      <Button Name="LatestButton" Content="Get latest" IsEnabled="{Binding CanAct}" />
+    </StackPanel>
+    <TextBlock DockPanel.Dock="Top" Margin="0,12,0,0" Text="{Binding Status}" />
+    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="16" Opacity="0.7">
+      <ComboBox MinWidth="180" ItemsSource="{Binding Branches}" SelectedItem="{Binding SelectedBranch}"
+                IsEnabled="{Binding CanAct}" />
+      <TextBlock VerticalAlignment="Center" Text="{Binding GitHubRepoName}" />
+    </StackPanel>
+    <Grid DockPanel.Dock="Bottom" Margin="0,12,0,0" ColumnDefinitions="*,Auto,Auto" Height="120">
+      <ListBox Grid.Column="0" ItemsSource="{Binding Log}" />
+    </Grid>
+    <StackPanel DockPanel.Dock="Bottom" Margin="0,12,0,0" Orientation="Horizontal" Spacing="8">
+      <TextBox Width="340" Text="{Binding CommitMessage}" PlaceholderText="Describe what you changed" />
+      <Button Name="CommitButton" Content="Save all changes" IsEnabled="{Binding CanAct}" />
+      <Button Name="CommitCheckedButton" Content="Save checked" IsEnabled="{Binding CanAct}" />
+      <Button Name="PushButton" Content="Send to GitHub" IsEnabled="{Binding CanAct}" />
+    </StackPanel>
+    <StackPanel DockPanel.Dock="Right" Width="300" Margin="16,12,0,0" Spacing="8">
+      <TextBlock Text="GitHub" FontWeight="SemiBold" />
+      <TextBlock Text="{Binding AccountText}" Opacity="0.7" TextWrapping="Wrap" />
+      <Button Name="AccountButton" Content="Check sign-in" IsEnabled="{Binding NotBusy}" />
+      <TextBox Text="{Binding ReviewTitle}" PlaceholderText="Title for the review request" />
+      <Button Name="ReviewButton" Content="Send for review" IsEnabled="{Binding CanAct}" />
+      <Button Name="PrListButton" Content="Show open review requests" IsEnabled="{Binding CanAct}" />
+      <ListBox ItemsSource="{Binding PullRequests}" SelectedItem="{Binding SelectedPullRequest}" Height="180">
+        <ListBox.ItemTemplate>
+          <DataTemplate x:DataType="vm:PullRequestItem">
+            <TextBlock Text="{Binding Display}" TextWrapping="Wrap" />
+          </DataTemplate>
+        </ListBox.ItemTemplate>
+      </ListBox>
+      <TextBox Text="{Binding ReviewNote}" PlaceholderText="Note (needed to request changes)"
+               AcceptsReturn="True" TextWrapping="Wrap" Height="60" />
+      <StackPanel Orientation="Horizontal" Spacing="8">
+        <Button Name="ApproveButton" Content="Approve" IsEnabled="{Binding CanReview}" />
+        <Button Name="RequestChangesButton" Content="Request changes" IsEnabled="{Binding CanReview}" />
+      </StackPanel>
+    </StackPanel>
+    <ListBox Margin="0,12,0,0" ItemsSource="{Binding Changes}">
+      <ListBox.ItemTemplate>
+        <DataTemplate x:DataType="vm:ChangeItem">
+          <CheckBox IsChecked="{Binding IsStaged}">
+            <TextBlock>
+              <Run Text="{Binding Code}" FontFamily="Consolas" />
+              <Run Text="  " />
+              <Run Text="{Binding Path}" />
+            </TextBlock>
+          </CheckBox>
+        </DataTemplate>
+      </ListBox.ItemTemplate>
+    </ListBox>
+  </DockPanel>
+</Window>

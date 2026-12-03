@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/GitDock.Core/GitDock.Core.csproj" />
+    <Project Path="src/GitDock.App/GitDock.App.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/GitDock.Core.Tests/GitDock.Core.Tests.csproj" />
+  </Folder>
+</Solution>

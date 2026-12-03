@@ -1,0 +1,15 @@
+# Build output
+bin/
+obj/
+.vs/
+TestResults/
+*.user
+
+# Packaged copies are rebuilt from the sources (publish them as GitHub releases instead)
+*.zip
+
+# Backups made by the old patch scripts
+*.bak-*
+
+# Left behind by a failed NuGet run when %ProgramData% was not set
+%ProgramData%/

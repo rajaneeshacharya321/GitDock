@@ -1,0 +1,295 @@
+using System.Text;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+
+namespace GitDock.Core;
+
+/// <summary>The GitHub account GitHub CLI is signed in with.</summary>
+/// <param name="Login">The user name.</param>
+/// <param name="Id">The numeric GitHub id (used for the no-reply commit e-mail).</param>
+/// <param name="HasWorkflow">False only when the permission list is known and lacks "workflow".</param>
+/// <param name="Scopes">The permission list as gh prints it; empty when it could not be read.</param>
+/// <param name="Missing">Everyday permissions that are missing (empty when unknown).</param>
+public sealed record GhAccount(string Login, string Id, bool HasWorkflow, string Scopes, IReadOnlyList<string> Missing)
+{
+    /// <summary>True when managing a club is allowed (unknown counts as allowed, see <see cref="GhScopes"/>).</summary>
+    public bool HasTeamScope => GhScopes.HasTeamScope(Scopes);
+}
+
+/// <summary>One review request (pull request) as GitHub reports it.</summary>
+public sealed record PullRequestInfo(
+    int Number, string Title, string State, string Author, string HeadBranch, bool IsDraft, string Url);
+
+/// <summary>
+/// Talks to GitHub through GitHub CLI (<c>gh</c>), like the PowerShell app does today; later this can
+/// be replaced by direct API calls without changing the callers. Works on top of
+/// <see cref="IToolRunner"/>, so tests use a fake runner and need no sign-in or network.
+/// Questions with a natural "no" return null; a command that should simply work but does not throws
+/// <see cref="GitException"/>.
+/// </summary>
+public sealed class GhClient
+{
+    private const string Host = "github.com";
+    private static readonly Regex Url = new(@"https://\S+", RegexOptions.Compiled);
+
+    private readonly IToolRunner _gh;
+    private readonly string _workingDirectory;
+
+    /// <param name="gh">The runner for the gh program (see <see cref="CreateRunner"/>).</param>
+    /// <param name="workingDirectory">Where gh runs; commands that name the repository with -R need no
+    /// project folder, so the temp folder is the default.</param>
+    public GhClient(IToolRunner gh, string? workingDirectory = null)
+    {
+        _gh = gh;
+        _workingDirectory = workingDirectory ?? Path.GetTempPath();
+    }
+
+    /// <summary>
+    /// The real runner for gh: no prompts, no colours, no update notices (gh must never wait for a
+    /// keyboard nobody can see).
+    /// </summary>
+    public static GitRunner CreateRunner(string ghExe = "gh")
+        => new(ghExe, new Dictionary<string, string>
+        {
+            ["GH_PROMPT_DISABLED"] = "1",
+            ["NO_COLOR"] = "1",
+            ["GH_NO_UPDATE_NOTIFIER"] = "1",
+        });
+
+    /// <summary>
+    /// Asks GitHub who gh is signed in as (the most reliable "am I signed in" test) and reads that
+    /// account's permissions. Returns null when not signed in; <paramref name="note"/> then says why.
+    /// </summary>
+    public GhAccount? GetAccount(out string note)
+    {
+        note = string.Empty;
+
+        var user = Run("api", "user", "--hostname", Host, "--jq", ".login");
+        var login = user.Output.Trim();
+        if (!user.Succeeded || login.Length == 0)
+        {
+            note = user.Text.Length > 0 ? user.Text : $"gh exited with code {user.ExitCode}";
+            return null;
+        }
+
+        var id = Run("api", "user", "--hostname", Host, "--jq", ".id").Output.Trim();
+
+        var status = Run("auth", "status", "--hostname", Host);
+        var text = status.Output + " " + status.Error;
+
+        var hasWorkflow = true;
+        var scopes = string.Empty;
+        if (text.Contains("Token scopes", StringComparison.Ordinal))
+        {
+            scopes = GhScopes.For(text, login);
+            if (scopes.Length > 0) hasWorkflow = scopes.Contains("workflow", StringComparison.Ordinal);
+        }
+
+        return new GhAccount(login, id, hasWorkflow, scopes, GhScopes.Missing(scopes));
+    }
+
+    /// <summary>
+    /// Lists review requests of a repository ("owner/name"). Every filter is optional.
+    /// <paramref name="state"/> is open, closed, merged or all.
+    /// </summary>
+    public IReadOnlyList<PullRequestInfo> ListPullRequests(
+        string repo, string state = "open", string? head = null, string? baseBranch = null,
+        string? author = null, int limit = 60)
+    {
+        var args = new List<string>
+        {
+            "pr", "list", "-R", repo, "--state", state, "--limit", limit.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            "--json", "number,title,state,author,headRefName,isDraft,url",
+        };
+        if (head is not null) { args.Add("--head"); args.Add(head); }
+        if (baseBranch is not null) { args.Add("--base"); args.Add(baseBranch); }
+        if (author is not null) { args.Add("--author"); args.Add(author); }
+
+        var r = _gh.Run(_workingDirectory, args);
+        Must(r, "Listing review requests");
+        return ParsePullRequests(r.Output);
+    }
+
+    /// <summary>The open review request for a branch, or null when there is none.</summary>
+    public PullRequestInfo? FindOpenPullRequest(string repo, string head)
+        => ListPullRequests(repo, "open", head: head, limit: 5).FirstOrDefault();
+
+    /// <summary>
+    /// Opens a review request from <paramref name="head"/> into <paramref name="baseBranch"/>. Returns its
+    /// address (empty if gh did not print one). Nothing is merged.
+    /// </summary>
+    public string CreatePullRequest(string repo, string head, string baseBranch, string title, string body)
+    {
+        var r = RunWithBodyFile(body, bodyFile => new[]
+        {
+            "pr", "create", "-R", repo, "--head", head, "--base", baseBranch,
+            "--title", title.Trim(), "--body-file", bodyFile,
+        });
+        Must(r, "Opening the review request");
+        var match = Url.Match(r.Output);
+        return match.Success ? match.Value : string.Empty;
+    }
+
+    /// <summary>
+    /// Approves a review request ("this is good to join the shared version"). GitHub decides whether the
+    /// approval counts: people cannot approve their own requests, and protected branches ask for the
+    /// approvals the club rules require.
+    /// </summary>
+    public void ApprovePullRequest(string repo, int number)
+        => Must(_gh.Run(_workingDirectory, new[] { "pr", "review", Number(number), "-R", repo, "--approve" }), "Approving");
+
+    /// <summary>Asks for changes on a review request; <paramref name="note"/> says what to change and cannot be empty.</summary>
+    public void RequestChanges(string repo, int number, string note)
+    {
+        RequireNote(note);
+        var r = RunWithBodyFile(note, bodyFile => new[]
+        {
+            "pr", "review", Number(number), "-R", repo, "--request-changes", "--body-file", bodyFile,
+        });
+        Must(r, "Asking for changes");
+    }
+
+    /// <summary>Adds a comment to a review request; <paramref name="note"/> cannot be empty.</summary>
+    public void CommentOnPullRequest(string repo, int number, string note)
+    {
+        RequireNote(note);
+        var r = RunWithBodyFile(note, bodyFile => new[]
+        {
+            "pr", "comment", Number(number), "-R", repo, "--body-file", bodyFile,
+        });
+        Must(r, "Commenting");
+    }
+
+    /// <summary>
+    /// Calls any GitHub address through <c>gh api</c> (for example "orgs/club/teams"). A body, when given,
+    /// is JSON and travels in a temporary file (<c>--input</c>), so no quoting problems. Returns what
+    /// GitHub answered (may be empty); a refusal throws <see cref="GitException"/>.
+    /// </summary>
+    public string Api(string method, string endpoint, string? jsonBody = null)
+    {
+        var verb = method.ToUpperInvariant();
+        var r = jsonBody is null
+            ? _gh.Run(_workingDirectory, new[] { "api", "--method", verb, endpoint, "--hostname", Host })
+            : RunWithBodyFile(jsonBody, file => new[] { "api", "--method", verb, endpoint, "--hostname", Host, "--input", file });
+        Must(r, $"GitHub call {verb} {endpoint}");
+        return r.Output;
+    }
+
+    /// <summary>
+    /// Like <see cref="Api"/>, but a refusal or a missing thing ("does it exist?") gives null instead of
+    /// an error: the Club-Try of the PowerShell app. A successful call with no answer gives an empty string.
+    /// </summary>
+    public string? TryApi(string method, string endpoint, string? jsonBody = null)
+    {
+        try { return Api(method, endpoint, jsonBody); }
+        catch (GitException) { return null; }
+    }
+
+    /// <summary>
+    /// Reads every page of a list address (members, teams, repositories ...) and returns the items.
+    /// A refusal throws <see cref="GitException"/>.
+    /// </summary>
+    public IReadOnlyList<JsonElement> ApiList(string endpoint)
+    {
+        var r = _gh.Run(_workingDirectory, new[] { "api", "--paginate", "--slurp", endpoint, "--hostname", Host });
+        Must(r, $"GitHub list {endpoint}");
+        return ParseList(r.Output);
+    }
+
+    /// <summary>Like <see cref="ApiList"/>, but gives an empty list when GitHub refuses (Club-TryList).</summary>
+    public IReadOnlyList<JsonElement> TryApiList(string endpoint)
+    {
+        try { return ApiList(endpoint); }
+        catch (GitException) { return Array.Empty<JsonElement>(); }
+    }
+
+    /// <summary>
+    /// Flattens what <c>gh api --paginate --slurp</c> prints (a list of pages, each a list of items) into
+    /// one list of items. A plain list of items, or nothing at all, is understood too. The items stay valid
+    /// after the document is gone.
+    /// </summary>
+    public static IReadOnlyList<JsonElement> ParseList(string? json)
+    {
+        var items = new List<JsonElement>();
+        if (string.IsNullOrWhiteSpace(json)) return items;
+
+        using var doc = JsonDocument.Parse(json);
+        if (doc.RootElement.ValueKind != JsonValueKind.Array) return items;
+
+        foreach (var entry in doc.RootElement.EnumerateArray())
+        {
+            if (entry.ValueKind == JsonValueKind.Array)
+                foreach (var item in entry.EnumerateArray()) items.Add(item.Clone());
+            else
+                items.Add(entry.Clone());
+        }
+        return items;
+    }
+
+    /// <summary>
+    /// Reads the JSON that <c>gh pr list --json ...</c> prints. Missing fields become empty values;
+    /// the author is the "login" inside gh's author object.
+    /// </summary>
+    public static IReadOnlyList<PullRequestInfo> ParsePullRequests(string? json)
+    {
+        var result = new List<PullRequestInfo>();
+        if (string.IsNullOrWhiteSpace(json)) return result;
+
+        using var doc = JsonDocument.Parse(json);
+        if (doc.RootElement.ValueKind != JsonValueKind.Array) return result;
+
+        foreach (var item in doc.RootElement.EnumerateArray())
+        {
+            if (item.ValueKind != JsonValueKind.Object) continue;
+
+            var author = string.Empty;
+            if (item.TryGetProperty("author", out var a) && a.ValueKind == JsonValueKind.Object)
+                author = Text(a, "login");
+
+            var number = item.TryGetProperty("number", out var n) && n.ValueKind == JsonValueKind.Number && n.TryGetInt32(out var parsed)
+                ? parsed : 0;
+            var draft = item.TryGetProperty("isDraft", out var d) && d.ValueKind == JsonValueKind.True;
+
+            result.Add(new PullRequestInfo(
+                number, Text(item, "title"), Text(item, "state"), author, Text(item, "headRefName"), draft, Text(item, "url")));
+        }
+        return result;
+    }
+
+    private GitResult Run(params string[] args) => _gh.Run(_workingDirectory, args);
+
+    /// <summary>
+    /// Writes <paramref name="body"/> to a temporary file (UTF-8, no byte order mark), runs gh with
+    /// the arguments that name that file, and always deletes the file again. Long or odd text
+    /// (quotes, line breaks) never has to travel on the command line.
+    /// </summary>
+    private GitResult RunWithBodyFile(string? body, Func<string, IEnumerable<string>> arguments)
+    {
+        var bodyFile = Path.Combine(Path.GetTempPath(), "gitdock-pr-" + Guid.NewGuid().ToString("N") + ".md");
+        File.WriteAllText(bodyFile, body ?? string.Empty, new UTF8Encoding(false));
+        try
+        {
+            return _gh.Run(_workingDirectory, arguments(bodyFile));
+        }
+        finally
+        {
+            try { File.Delete(bodyFile); } catch (IOException) { }
+        }
+    }
+
+    private static string Number(int number) => number.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+    private static void RequireNote(string? note)
+    {
+        if (string.IsNullOrWhiteSpace(note))
+            throw new ArgumentException("The note cannot be empty.", nameof(note));
+    }
+
+    private static string Text(JsonElement element, string name)
+        => element.TryGetProperty(name, out var p) && p.ValueKind == JsonValueKind.String ? p.GetString() ?? string.Empty : string.Empty;
+
+    private static void Must(GitResult result, string what)
+    {
+        if (!result.Succeeded) throw new GitException(what, result);
+    }
+}
