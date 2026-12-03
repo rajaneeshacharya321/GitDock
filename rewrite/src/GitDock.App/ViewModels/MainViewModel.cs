@@ -6,6 +6,7 @@ namespace GitDock.App.ViewModels;
 public sealed class MainViewModel : ObservableBase
 {
     private readonly GitRunner _git = new();
+    private readonly LastFolderStore _lastFolder = LastFolderStore.Default();
     private GitRepo? _repo;
     private string _repoPath = "";
     private string _status = "Pick a repository folder.";
@@ -77,8 +78,16 @@ public sealed class MainViewModel : ObservableBase
         }
 
         _repo = repo;
+        _lastFolder.Save(path);
         Refresh();
         AddLog($"Opened {path}");
+    }
+
+    /// <summary>Opens the folder that was open last time, if it is still there.</summary>
+    public void OpenLast()
+    {
+        var folder = _lastFolder.Load();
+        if (folder != null) Open(folder);
     }
 
     /// <summary>Re-reads branch, branch list and changed files.</summary>

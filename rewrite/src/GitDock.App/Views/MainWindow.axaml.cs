@@ -39,7 +39,10 @@ public partial class MainWindow : Window
         };
         ApproveButton.Click += async (_, _) =>
         {
-            if (DataContext is MainViewModel vm) await vm.ApproveAsync();
+            if (DataContext is not MainViewModel vm) return;
+            var what = vm.SelectedPullRequest?.Display ?? "this review request";
+            if (await ConfirmAsync("Approve?", $"Approve {what}?\n\nThis tells the team the work is ready to be merged."))
+                await vm.ApproveAsync();
         };
         RequestChangesButton.Click += async (_, _) =>
         {
@@ -57,5 +60,39 @@ public partial class MainWindow : Window
         {
             if (DataContext is MainViewModel vm) await vm.GetLatestAsync();
         };
+    }
+
+    /// <summary>Small Yes/No box; returns true only when the person picks Yes.</summary>
+    private async Task<bool> ConfirmAsync(string title, string message)
+    {
+        var dialog = new Window
+        {
+            Title = title,
+            Width = 420,
+            SizeToContent = SizeToContent.Height,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            CanResize = false,
+        };
+        var yes = new Button { Content = "Yes, approve", IsDefault = true };
+        var no = new Button { Content = "Cancel", IsCancel = true };
+        yes.Click += (_, _) => dialog.Close(true);
+        no.Click += (_, _) => dialog.Close(false);
+        dialog.Content = new StackPanel
+        {
+            Margin = new Avalonia.Thickness(16),
+            Spacing = 16,
+            Children =
+            {
+                new TextBlock { Text = message, TextWrapping = Avalonia.Media.TextWrapping.Wrap },
+                new StackPanel
+                {
+                    Orientation = Avalonia.Layout.Orientation.Horizontal,
+                    HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Right,
+                    Spacing = 8,
+                    Children = { no, yes },
+                },
+            },
+        };
+        return await dialog.ShowDialog<bool>(this);
     }
 }
