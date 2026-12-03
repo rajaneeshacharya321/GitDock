@@ -52,6 +52,10 @@ public partial class MainWindow : Window
         {
             if (DataContext is MainViewModel vm) await vm.PushAsync();
         };
+        CommentButton.Click += async (_, _) =>
+        {
+            if (DataContext is MainViewModel vm) await vm.CommentAsync();
+        };
         TaskButton.Click += async (_, _) =>
         {
             if (DataContext is MainViewModel vm) await vm.StartTaskAsync();

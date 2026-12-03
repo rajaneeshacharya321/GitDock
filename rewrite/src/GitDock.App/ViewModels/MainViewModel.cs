@@ -31,7 +31,7 @@ public sealed class MainViewModel : ObservableBase
     public string GitHubRepoName { get => _gitHubRepo; private set => Set(ref _gitHubRepo, value); }
     public string CommitMessage { get => _commitMessage; set => Set(ref _commitMessage, value); }
     public string TaskName { get => _taskName; set => Set(ref _taskName, value); }
-    public bool IsBusy { get => _busy; private set { if (Set(ref _busy, value)) { OnPropertyChanged(nameof(CanAct)); OnPropertyChanged(nameof(NotBusy)); OnPropertyChanged(nameof(CanReview)); } } }
+    public bool IsBusy { get => _busy; private set { if (Set(ref _busy, value)) { OnPropertyChanged(nameof(CanAct)); OnPropertyChanged(nameof(NotBusy)); OnPropertyChanged(nameof(CanReview)); OnPropertyChanged(nameof(CanComment)); } } }
     public bool CanAct => _repo != null && !IsBusy;
     public bool NotBusy => !IsBusy;
     public string AccountText { get => _accountText; private set => Set(ref _accountText, value); }
@@ -221,16 +221,20 @@ public sealed class MainViewModel : ObservableBase
         _role = role;
         AccountText = role is null ? text : $"{text} ({role})";
         OnPropertyChanged(nameof(CanReview));
+        OnPropertyChanged(nameof(CanComment));
     }
 
     /// <summary>True when the signed-in person's club role allows approving other people's work.</summary>
     public bool CanReview => _role is { } r && RolePolicy.CanApproveWork(r) && SelectedPullRequest != null && !IsBusy;
 
+    /// <summary>True when someone is signed in and a review request is picked (commenting needs no club role).</summary>
+    public bool CanComment => _login != null && SelectedPullRequest != null && !IsBusy;
+
     /// <summary>The review request picked in the list.</summary>
     public PullRequestItem? SelectedPullRequest
     {
         get => _selectedPr;
-        set { if (Set(ref _selectedPr, value)) OnPropertyChanged(nameof(CanReview)); }
+        set { if (Set(ref _selectedPr, value)) { OnPropertyChanged(nameof(CanReview)); OnPropertyChanged(nameof(CanComment)); } }
     }
 
     public string ReviewNote { get => _reviewNote; set => Set(ref _reviewNote, value); }
@@ -264,6 +268,24 @@ public sealed class MainViewModel : ObservableBase
             _gh.RequestChanges(repo.GitHubRepo()!, pr.Info.Number, note);
             sent = true;
             return $"Asked for changes on #{pr.Info.Number}.";
+        });
+        if (sent) ReviewNote = "";
+    }
+
+    /// <summary>Adds a plain comment to the picked review request; anyone signed in may comment.</summary>
+    public async Task CommentAsync()
+    {
+        var pr = SelectedPullRequest;
+        if (pr == null) return;
+        if (_login == null) { AddLog("Check the GitHub sign-in first."); return; }
+        var note = ReviewNote.Trim();
+        if (note.Length == 0) { AddLog("Write a comment first."); return; }
+        var sent = false;
+        await RunAsync("Sending the comment", repo =>
+        {
+            _gh.CommentOnPullRequest(repo.GitHubRepo()!, pr.Info.Number, note);
+            sent = true;
+            return $"Commented on #{pr.Info.Number}.";
         });
         if (sent) ReviewNote = "";
     }
