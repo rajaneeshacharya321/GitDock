@@ -56,6 +56,12 @@ public partial class MainWindow : Window
         {
             if (DataContext is MainViewModel vm) await vm.CommentAsync();
         };
+        ReadChangesButton.Click += async (_, _) =>
+        {
+            if (DataContext is not MainViewModel vm) return;
+            var title = vm.SelectedPullRequest?.Display ?? "Changes";
+            if (await vm.ReadChangesAsync()) ShowText(title, vm.DiffText);
+        };
         TaskButton.Click += async (_, _) =>
         {
             if (DataContext is MainViewModel vm) await vm.StartTaskAsync();
@@ -64,6 +70,31 @@ public partial class MainWindow : Window
         {
             if (DataContext is MainViewModel vm) await vm.GetLatestAsync();
         };
+    }
+
+    /// <summary>Shows plain text (such as a diff) in a separate, read-only window.</summary>
+    private void ShowText(string title, string text)
+    {
+        var box = new TextBox
+        {
+            Text = text,
+            IsReadOnly = true,
+            AcceptsReturn = true,
+            FontFamily = new Avalonia.Media.FontFamily("Consolas, Menlo, monospace"),
+        };
+        var window = new Window
+        {
+            Title = title,
+            Width = 900,
+            Height = 600,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            Content = new ScrollViewer
+            {
+                HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto,
+                Content = box,
+            },
+        };
+        window.Show(this);
     }
 
     /// <summary>Small Yes/No box; returns true only when the person picks Yes.</summary>

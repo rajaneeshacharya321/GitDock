@@ -149,6 +149,14 @@ public sealed class GhClient
         Must(r, "Asking for changes");
     }
 
+    /// <summary>The changes of a review request as unified diff text (no colours), for "Read the changes".</summary>
+    public string GetPullRequestDiff(string repo, int number)
+    {
+        var r = _gh.Run(_workingDirectory, new[] { "pr", "diff", Number(number), "-R", repo, "--color", "never" });
+        Must(r, "Reading the changes");
+        return r.Output;
+    }
+
     /// <summary>Adds a comment to a review request; <paramref name="note"/> cannot be empty.</summary>
     public void CommentOnPullRequest(string repo, int number, string note)
     {

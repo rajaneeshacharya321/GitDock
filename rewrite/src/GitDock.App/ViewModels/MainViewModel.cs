@@ -31,7 +31,7 @@ public sealed class MainViewModel : ObservableBase
     public string GitHubRepoName { get => _gitHubRepo; private set => Set(ref _gitHubRepo, value); }
     public string CommitMessage { get => _commitMessage; set => Set(ref _commitMessage, value); }
     public string TaskName { get => _taskName; set => Set(ref _taskName, value); }
-    public bool IsBusy { get => _busy; private set { if (Set(ref _busy, value)) { OnPropertyChanged(nameof(CanAct)); OnPropertyChanged(nameof(NotBusy)); OnPropertyChanged(nameof(CanReview)); OnPropertyChanged(nameof(CanComment)); } } }
+    public bool IsBusy { get => _busy; private set { if (Set(ref _busy, value)) { OnPropertyChanged(nameof(CanAct)); OnPropertyChanged(nameof(NotBusy)); OnPropertyChanged(nameof(CanReview)); OnPropertyChanged(nameof(CanComment)); OnPropertyChanged(nameof(CanRead)); } } }
     public bool CanAct => _repo != null && !IsBusy;
     public bool NotBusy => !IsBusy;
     public string AccountText { get => _accountText; private set => Set(ref _accountText, value); }
@@ -230,11 +230,14 @@ public sealed class MainViewModel : ObservableBase
     /// <summary>True when someone is signed in and a review request is picked (commenting needs no club role).</summary>
     public bool CanComment => _login != null && SelectedPullRequest != null && !IsBusy;
 
+    /// <summary>True when a review request is picked (reading its changes needs no role).</summary>
+    public bool CanRead => SelectedPullRequest != null && !IsBusy;
+
     /// <summary>The review request picked in the list.</summary>
     public PullRequestItem? SelectedPullRequest
     {
         get => _selectedPr;
-        set { if (Set(ref _selectedPr, value)) { OnPropertyChanged(nameof(CanReview)); OnPropertyChanged(nameof(CanComment)); } }
+        set { if (Set(ref _selectedPr, value)) { OnPropertyChanged(nameof(CanReview)); OnPropertyChanged(nameof(CanComment)); OnPropertyChanged(nameof(CanRead)); } }
     }
 
     public string ReviewNote { get => _reviewNote; set => Set(ref _reviewNote, value); }
@@ -271,6 +274,25 @@ public sealed class MainViewModel : ObservableBase
         });
         if (sent) ReviewNote = "";
     }
+
+    /// <summary>Reads the changes of the picked review request into <see cref="DiffText"/>; false when it failed.</summary>
+    public async Task<bool> ReadChangesAsync()
+    {
+        var pr = SelectedPullRequest;
+        if (pr == null) return false;
+        string? text = null;
+        await RunAsync("Reading the changes", repo =>
+        {
+            text = _gh.GetPullRequestDiff(repo.GitHubRepo()!, pr.Info.Number);
+            return $"Read the changes of #{pr.Info.Number}.";
+        });
+        if (text == null) return false;
+        DiffText = text.Length == 0 ? "(No changes to show.)" : text;
+        return true;
+    }
+
+    /// <summary>The changes last read with <see cref="ReadChangesAsync"/>, as plain diff text.</summary>
+    public string DiffText { get; private set; } = "";
 
     /// <summary>Adds a plain comment to the picked review request; anyone signed in may comment.</summary>
     public async Task CommentAsync()

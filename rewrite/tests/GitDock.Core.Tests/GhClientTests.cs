@@ -344,6 +344,29 @@ public class GhClientTests
         Assert.Equal("https://github.com/club/app/pull/2", gh.CreatePullRequest("club/app", "task/x", "staging", "T", null!));
     }
 
+    // ---- GetPullRequestDiff ----
+
+    [Fact]
+    public void GetPullRequestDiff_asks_for_an_uncoloured_diff_and_returns_it()
+    {
+        var runner = new FakeToolRunner(_ => FakeToolRunner.Ok("diff --git a/x b/x\n+hello"));
+
+        var text = new GhClient(runner).GetPullRequestDiff("club/app", 7);
+
+        Assert.Equal(new[] { "pr", "diff", "7", "-R", "club/app", "--color", "never" }, runner.Calls.Single().Args);
+        Assert.Contains("+hello", text);
+    }
+
+    [Fact]
+    public void GetPullRequestDiff_throws_when_github_refuses()
+    {
+        var gh = new GhClient(new FakeToolRunner(_ => FakeToolRunner.Fail("no such pull request")));
+
+        var ex = Assert.Throws<GitException>(() => gh.GetPullRequestDiff("club/app", 7));
+
+        Assert.Contains("Reading the changes failed", ex.Message);
+    }
+
     // ---- ApprovePullRequest / RequestChanges / CommentOnPullRequest ----
 
     [Fact]
