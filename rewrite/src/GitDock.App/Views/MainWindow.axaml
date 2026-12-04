@@ -38,6 +38,7 @@
       <Button Name="ReviewButton" Content="Send for review" IsEnabled="{Binding CanAct}" />
       <Button Name="PrListButton" Content="Show open review requests" IsEnabled="{Binding CanAct}" />
       <Button Name="ReadChangesButton" Content="Read the changes" IsEnabled="{Binding CanRead}" />
+      <Button Name="PromoteButton" Content="Promote staging to production" IsEnabled="{Binding CanPromote}" />
       <ListBox ItemsSource="{Binding PullRequests}" SelectedItem="{Binding SelectedPullRequest}" Height="180">
         <ListBox.ItemTemplate>
           <DataTemplate x:DataType="vm:PullRequestItem">

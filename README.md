@@ -232,6 +232,8 @@ rules keep the work recoverable.
 
 Newest entry first. Each entry: date, what changed, file(s), what is next.
 
+- 2026-12-04 - **Avalonia app: Promote button.** `MainViewModel.PromoteAsync(confirm)` runs the Core `Pipeline.Promote` (Leads only; checks organization project, Lead membership, staging exists and is ahead, no duplicate request) and logs opened / already open / cancelled; `CanPromote` enables the new *Promote staging to production* button for Leads and admins. The confirmation is the shared `ConfirmAsync` dialog (now with a configurable Yes text), called from the work thread through the UI dispatcher. App builds, 0 warnings; not seen on screen and not run against GitHub (staging of the throwaway club has no new changes, so it would refuse). **Next:** sidebar pages, Undo release.
+
 - 2026-12-04 - **Avalonia app: Read the changes; dotnet test 308/308.** New `GhClient.GetPullRequestDiff(repo, number)` (`gh pr diff N -R repo --color never`; 2 tests); the same command was run for real against PR #1 of club-demo-public and returned the diff. `MainViewModel.ReadChangesAsync` / `DiffText` / `CanRead`; new *Read the changes* button opens a read-only monospace window with the diff (`ShowText` in MainWindow.axaml.cs). App builds, not seen on screen. **Next:** sidebar pages, Promote.
 
 - 2026-12-04 - **Avalonia app: Comment button.** `MainViewModel.CommentAsync` (uses `GhClient.CommentOnPullRequest`; needs a signed-in person and a picked request, no club role; the note box is the comment text and is cleared after sending) and `CanComment`; new *Comment* button next to Approve / Request changes. App builds with 0 warnings, not seen on screen. **Next:** Read the changes (diff of the picked request), then sidebar pages, Promote.

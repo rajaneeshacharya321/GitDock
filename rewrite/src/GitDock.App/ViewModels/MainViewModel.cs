@@ -31,7 +31,7 @@ public sealed class MainViewModel : ObservableBase
     public string GitHubRepoName { get => _gitHubRepo; private set => Set(ref _gitHubRepo, value); }
     public string CommitMessage { get => _commitMessage; set => Set(ref _commitMessage, value); }
     public string TaskName { get => _taskName; set => Set(ref _taskName, value); }
-    public bool IsBusy { get => _busy; private set { if (Set(ref _busy, value)) { OnPropertyChanged(nameof(CanAct)); OnPropertyChanged(nameof(NotBusy)); OnPropertyChanged(nameof(CanReview)); OnPropertyChanged(nameof(CanComment)); OnPropertyChanged(nameof(CanRead)); } } }
+    public bool IsBusy { get => _busy; private set { if (Set(ref _busy, value)) { OnPropertyChanged(nameof(CanAct)); OnPropertyChanged(nameof(NotBusy)); OnPropertyChanged(nameof(CanReview)); OnPropertyChanged(nameof(CanComment)); OnPropertyChanged(nameof(CanRead)); OnPropertyChanged(nameof(CanPromote)); } } }
     public bool CanAct => _repo != null && !IsBusy;
     public bool NotBusy => !IsBusy;
     public string AccountText { get => _accountText; private set => Set(ref _accountText, value); }
@@ -74,6 +74,7 @@ public sealed class MainViewModel : ObservableBase
             Branch = "";
             GitHubRepoName = "";
             OnPropertyChanged(nameof(CanAct));
+            OnPropertyChanged(nameof(CanPromote));
             return;
         }
 
@@ -110,6 +111,7 @@ public sealed class MainViewModel : ObservableBase
         finally { _refreshing = false; }
         Status = Changes.Count == 0 ? "Clean: nothing to commit." : $"{Changes.Count} changed file(s).";
         OnPropertyChanged(nameof(CanAct));
+        OnPropertyChanged(nameof(CanPromote));
     }
 
     private void OnStageToggled(ChangeItem item, bool staged)
@@ -222,6 +224,7 @@ public sealed class MainViewModel : ObservableBase
         AccountText = role is null ? text : $"{text} ({role})";
         OnPropertyChanged(nameof(CanReview));
         OnPropertyChanged(nameof(CanComment));
+        OnPropertyChanged(nameof(CanPromote));
     }
 
     /// <summary>True when the signed-in person's club role allows approving other people's work.</summary>
@@ -232,6 +235,9 @@ public sealed class MainViewModel : ObservableBase
 
     /// <summary>True when a review request is picked (reading its changes needs no role).</summary>
     public bool CanRead => SelectedPullRequest != null && !IsBusy;
+
+    /// <summary>True for Leads (and admins) with a project open; Promote re-checks this against GitHub.</summary>
+    public bool CanPromote => _role is { } r && RolePolicy.CanPromote(r) && CanAct;
 
     /// <summary>The review request picked in the list.</summary>
     public PullRequestItem? SelectedPullRequest
@@ -310,6 +316,28 @@ public sealed class MainViewModel : ObservableBase
             return $"Commented on #{pr.Info.Number}.";
         });
         if (sent) ReviewNote = "";
+    }
+
+    /// <summary>
+    /// Opens a release request from staging into the main branch (Leads only; GitHub and
+    /// <see cref="Pipeline.Promote"/> check that). <paramref name="confirm"/> is asked, from the work thread,
+    /// with the main branch's name and must answer true before anything is opened.
+    /// </summary>
+    public async Task PromoteAsync(Func<string, bool> confirm)
+    {
+        if (_login == null) { AddLog("Check the GitHub sign-in first."); return; }
+        var login = _login;
+        await RunAsync("Opening the release request", repo =>
+        {
+            var name = repo.GitHubRepo()!;
+            var result = new Pipeline(_gh).Promote(name, login, DateTime.Now, confirm);
+            return result.Outcome switch
+            {
+                PromoteOutcome.Opened => $"Opened a release request from staging. {result.Url}".Trim(),
+                PromoteOutcome.AlreadyOpen => $"A release request is already open: {result.Url}",
+                _ => "Cancelled. Nothing was opened.",
+            };
+        });
     }
 
     /// <summary>Lists the open review requests of the GitHub project.</summary>

@@ -56,6 +56,15 @@ public partial class MainWindow : Window
         {
             if (DataContext is MainViewModel vm) await vm.CommentAsync();
         };
+        PromoteButton.Click += async (_, _) =>
+        {
+            if (DataContext is not MainViewModel vm) return;
+            await vm.PromoteAsync(def => Avalonia.Threading.Dispatcher.UIThread
+                .InvokeAsync(() => ConfirmAsync("Promote to production?",
+                    $"Open a release request from staging into {def}?\n\nNothing is merged yet: it still needs approval.",
+                    "Yes, open it"))
+                .GetAwaiter().GetResult());
+        };
         ReadChangesButton.Click += async (_, _) =>
         {
             if (DataContext is not MainViewModel vm) return;
@@ -98,7 +107,7 @@ public partial class MainWindow : Window
     }
 
     /// <summary>Small Yes/No box; returns true only when the person picks Yes.</summary>
-    private async Task<bool> ConfirmAsync(string title, string message)
+    private async Task<bool> ConfirmAsync(string title, string message, string yesText = "Yes, approve")
     {
         var dialog = new Window
         {
@@ -108,7 +117,7 @@ public partial class MainWindow : Window
             WindowStartupLocation = WindowStartupLocation.CenterOwner,
             CanResize = false,
         };
-        var yes = new Button { Content = "Yes, approve", IsDefault = true };
+        var yes = new Button { Content = yesText, IsDefault = true };
         var no = new Button { Content = "Cancel", IsCancel = true };
         yes.Click += (_, _) => dialog.Close(true);
         no.Click += (_, _) => dialog.Close(false);
