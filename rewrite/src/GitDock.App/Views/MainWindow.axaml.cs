@@ -17,6 +17,27 @@ public partial class MainWindow : Window
                 vm.Open(folders[0].Path.LocalPath);
         };
         RefreshButton.Click += (_, _) => (DataContext as MainViewModel)?.Refresh();
+        NavFlowButton.Click += (_, _) => (DataContext as MainViewModel)?.ShowPage(0);
+        NavInboxButton.Click += (_, _) => (DataContext as MainViewModel)?.ShowPage(1);
+        NavPipelineButton.Click += (_, _) => (DataContext as MainViewModel)?.ShowPage(2);
+        NavAccountsButton.Click += (_, _) => (DataContext as MainViewModel)?.ShowPage(3);
+        NavClubButton.Click += (_, _) => (DataContext as MainViewModel)?.ShowPage(4);
+        CheckRulesButton.Click += async (_, _) =>
+        {
+            if (DataContext is MainViewModel vm) await vm.CheckRulesAsync();
+        };
+        ApplyRulesButton.Click += async (_, _) =>
+        {
+            if (DataContext is not MainViewModel vm) return;
+            if (await ConfirmAsync("Apply the safety rules?",
+                    $"Set up the club roles, the staging branch and the ticked rules on {vm.GitHubRepoName}?\n\nThis changes settings on GitHub. Only an organization owner can do it.",
+                    "Yes, apply them"))
+                await vm.ApplyRulesAsync();
+        };
+        PipelineButton.Click += async (_, _) =>
+        {
+            if (DataContext is MainViewModel vm) await vm.LoadPipelineAsync();
+        };
         CommitButton.Click += async (_, _) =>
         {
             if (DataContext is MainViewModel vm) await vm.CommitAllAsync();
@@ -62,6 +83,15 @@ public partial class MainWindow : Window
             await vm.PromoteAsync(def => Avalonia.Threading.Dispatcher.UIThread
                 .InvokeAsync(() => ConfirmAsync("Promote to production?",
                     $"Open a release request from staging into {def}?\n\nNothing is merged yet: it still needs approval.",
+                    "Yes, open it"))
+                .GetAwaiter().GetResult());
+        };
+        UndoReleaseButton.Click += async (_, _) =>
+        {
+            if (DataContext is not MainViewModel vm) return;
+            await vm.UndoReleaseAsync((release, def) => Avalonia.Threading.Dispatcher.UIThread
+                .InvokeAsync(() => ConfirmAsync("Undo the newest release?",
+                    $"Undo the newest release (#{release.Number}, {release.Title})?\n\nThis opens a request that reverses that release on {def}. Nothing is deleted. It still needs the approvals your club rules ask for before it goes live.",
                     "Yes, open it"))
                 .GetAwaiter().GetResult());
         };

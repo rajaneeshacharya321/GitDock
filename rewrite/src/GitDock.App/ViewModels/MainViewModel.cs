@@ -24,7 +24,7 @@ public sealed class MainViewModel : ObservableBase
     private PullRequestItem? _selectedPr;
     private readonly GhClient _gh = new(GhClient.CreateRunner());
     private string? _selectedBranch;
-
+    private int _page;
     public string RepoPath { get => _repoPath; set => Set(ref _repoPath, value); }
     public string Status { get => _status; private set => Set(ref _status, value); }
     public string Branch { get => _branch; private set => Set(ref _branch, value); }
@@ -36,6 +36,32 @@ public sealed class MainViewModel : ObservableBase
     public bool NotBusy => !IsBusy;
     public string AccountText { get => _accountText; private set => Set(ref _accountText, value); }
     public string ReviewTitle { get => _reviewTitle; set => Set(ref _reviewTitle, value); }
+
+    /// <summary>The page shown next to the sidebar: 0 Simple flow, 1 Review inbox, 2 Pipeline, 3 Accounts.</summary>
+    public int Page
+    {
+        get => _page;
+        private set
+        {
+            if (!Set(ref _page, value)) return;
+            OnPropertyChanged(nameof(IsFlowPage));
+            OnPropertyChanged(nameof(IsInboxPage));
+            OnPropertyChanged(nameof(IsPipelinePage));
+            OnPropertyChanged(nameof(IsAccountsPage));
+            OnPropertyChanged(nameof(IsClubPage));
+        }
+    }
+    public bool IsFlowPage => _page == 0;
+    public bool IsInboxPage => _page == 1;
+    public bool IsPipelinePage => _page == 2;
+    public bool IsAccountsPage => _page == 3;
+    public bool IsClubPage => _page == 4;
+
+    /// <summary>Shows one page of the sidebar; numbers outside 0-4 are ignored.</summary>
+    public void ShowPage(int page)
+    {
+        if (page is >= 0 and <= 4) Page = page;
+    }
 
     /// <summary>Open review requests of the GitHub project, one line each.</summary>
     public ObservableCollection<PullRequestItem> PullRequests { get; } = new();
@@ -338,6 +364,93 @@ public sealed class MainViewModel : ObservableBase
                 _ => "Cancelled. Nothing was opened.",
             };
         });
+    }
+
+    /// <summary>
+    /// Opens a request that reverses the newest release (Leads only; GitHub and <see cref="Pipeline.UndoRelease"/>
+    /// check that). <paramref name="confirm"/> is asked, from the work thread, with the release and the main
+    /// branch's name and must answer true before anything is opened.
+    /// </summary>
+    public async Task UndoReleaseAsync(Func<MergedPullRequest, string, bool> confirm)
+    {
+        if (_login == null) { AddLog("Check the GitHub sign-in first."); return; }
+        var login = _login;
+        await RunAsync("Opening the undo request", repo =>
+        {
+            var name = repo.GitHubRepo()!;
+            var result = new Pipeline(_gh).UndoRelease(name, login, confirm);
+            return result.Outcome switch
+            {
+                UndoOutcome.Opened => $"Opened an undo request. {result.Url}".Trim()
+                    + " Staging still holds the undone changes: fix them or take them off staging before the next promote, or they will go live again.",
+                UndoOutcome.AlreadyOpen => $"An undo request is already open: {result.Url}",
+                _ => "Cancelled. Nothing was opened.",
+            };
+        });
+    }
+
+    // ---- Club setup ----
+    private bool _protectMain = true, _protectStaging = true, _blockForce = true, _enforceAdmins, _useCodeOwners = true;
+
+    public bool ProtectMain { get => _protectMain; set => Set(ref _protectMain, value); }
+    public bool ProtectStaging { get => _protectStaging; set => Set(ref _protectStaging, value); }
+    public bool BlockForcePush { get => _blockForce; set => Set(ref _blockForce, value); }
+    public bool EnforceAdmins { get => _enforceAdmins; set => Set(ref _enforceAdmins, value); }
+    public bool UseCodeOwners { get => _useCodeOwners; set => Set(ref _useCodeOwners, value); }
+
+    /// <summary>What the club rules are (Check) or what was just changed (Apply), one line each.</summary>
+    public ObservableCollection<RuleLineItem> ClubReport { get; } = new();
+
+    /// <summary>Reads which club rules are on right now (team access, CODEOWNERS, protection of main and staging). Changes nothing.</summary>
+    public Task CheckRulesAsync() => RunClubAsync("Checking the club rules", (club, org, name) => club.CheckRules(org, name));
+
+    /// <summary>
+    /// Sets up roles, CODEOWNERS, the staging branch and the protection rules chosen on the page. The caller asks
+    /// the person first; GitHub still refuses what the signed-in account may not do (it needs organization owner
+    /// rights and the team permission).
+    /// </summary>
+    public Task ApplyRulesAsync()
+    {
+        if (_login == null) { AddLog("Check the GitHub sign-in first."); return Task.CompletedTask; }
+        var login = _login;
+        var options = new ApplyOptions(ProtectMain, ProtectStaging, BlockForcePush, EnforceAdmins, UseCodeOwners);
+        return RunClubAsync("Applying the club rules", (club, org, name) => club.ApplyRules(org, name, options, login));
+    }
+
+    private async Task RunClubAsync(string what, Func<ClubClient, string, string, IReadOnlyList<RuleLine>> work)
+    {
+        IReadOnlyList<RuleLine>? lines = null;
+        await RunAsync(what, repo =>
+        {
+            var parts = repo.GitHubRepo()?.Split('/');
+            if (parts is not { Length: 2 }) return "This project has no GitHub origin.";
+            try { lines = work(new ClubClient(_gh), parts[0], parts[1]); }
+            catch (GitException ex) { return ClubRules.Explain(ex.Message); }
+            return $"{what}: done. {lines.Count} line(s) in the report.";
+        });
+        if (lines == null) return;
+        ClubReport.Clear();
+        foreach (var l in lines) ClubReport.Add(new RuleLineItem(l));
+    }
+
+    /// <summary>The five stages of the pipeline board (empty until <see cref="LoadPipelineAsync"/> ran).</summary>
+    public ObservableCollection<StageItem> Stages { get; } = new();
+
+    /// <summary>Reads the pipeline board (Working, In review, Staging, Testing, Production) of the GitHub project.</summary>
+    public async Task LoadPipelineAsync()
+    {
+        PipelineBoard? board = null;
+        await RunAsync("Reading the pipeline", repo =>
+        {
+            var name = repo.GitHubRepo();
+            if (name == null) return "This project has no GitHub origin.";
+            board = new Pipeline(_gh).Read(name);
+            return $"Read the pipeline of {name}.";
+        });
+        if (board == null) return;
+        Stages.Clear();
+        foreach (var s in board.Stages) Stages.Add(new StageItem(s));
+        foreach (var note in board.Notes) AddLog(note);
     }
 
     /// <summary>Lists the open review requests of the GitHub project.</summary>

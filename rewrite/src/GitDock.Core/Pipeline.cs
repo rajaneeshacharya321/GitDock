@@ -21,6 +21,11 @@ public enum PromoteOutcome { Opened, AlreadyOpen, Cancelled }
 
 public sealed record PromoteResult(PromoteOutcome Outcome, string Url);
 
+/// <summary>How "Undo release" ended.</summary>
+public enum UndoOutcome { Opened, AlreadyOpen, Cancelled }
+
+public sealed record UndoResult(UndoOutcome Outcome, string Url);
+
 /// <summary>
 /// Reads the pipeline board and opens release requests, ported from Refresh-Pipeline and the Promote button
 /// of the PowerShell app (Phase 4). Everything goes through <see cref="GhClient"/>, so tests need no network.
@@ -155,6 +160,42 @@ public sealed class Pipeline
             "Release " + now.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
             $"Promote staging to production. Opened with GitDock by {login}.");
         return new PromoteResult(PromoteOutcome.Opened, url);
+    }
+
+    /// <summary>
+    /// Opens a request that reverses the newest release (the newest merged request from staging into the default
+    /// branch), titled "Undo &lt;its title&gt;". Only for club projects and only for Leads. Refusals throw
+    /// <see cref="InvalidOperationException"/>. An already open undo request is reported, not doubled. Nothing is
+    /// deleted, merged or force-pushed: the usual approvals still apply. <paramref name="confirm"/> is asked with the
+    /// release and the default branch's name before anything is opened.
+    /// </summary>
+    public UndoResult UndoRelease(string repo, string login, Func<MergedPullRequest, string, bool> confirm)
+    {
+        var info = Object(_gh.TryApi("GET", $"repos/{repo}"))
+            ?? throw new InvalidOperationException($"Could not read {repo} on GitHub. Check that you are signed in and have access.");
+        var ownerType = info.TryGetProperty("owner", out var owner) && owner.ValueKind == JsonValueKind.Object
+            ? Str(owner, "type") : string.Empty;
+        if (ownerType != "Organization")
+            throw new InvalidOperationException(
+                "Undo release works for club projects (inside an organization). Set the club up on the Club setup page first.");
+        if (!IsLead(repo, login))
+            throw new InvalidOperationException(
+                "Only Leads can undo a release. Ask a Lead (or an admin of the club) to do this step.");
+
+        var def = Str(info, "default_branch");
+        var release = _gh.ListMergedPullRequests(repo, Staging, def).FirstOrDefault()
+            ?? throw new InvalidOperationException($"Nothing to undo: no release request from staging into {def} has been merged yet.");
+
+        var title = "Undo " + release.Title;
+        var existing = _gh.ListPullRequests(repo, "open", baseBranch: def, limit: 100)
+            .FirstOrDefault(p => string.Equals(p.Title, title, StringComparison.Ordinal));
+        if (existing is not null) return new UndoResult(UndoOutcome.AlreadyOpen, existing.Url);
+
+        if (!confirm(release, def)) return new UndoResult(UndoOutcome.Cancelled, string.Empty);
+
+        var url = _gh.RevertPullRequest(release.NodeId, title,
+            $"Reverses release #{release.Number}. Opened with GitDock by {login}.");
+        return new UndoResult(UndoOutcome.Opened, url);
     }
 
     /// <summary>True when <paramref name="login"/> is an active member of the Leads team of the project's organization.</summary>

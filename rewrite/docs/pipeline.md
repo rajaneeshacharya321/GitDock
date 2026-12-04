@@ -28,7 +28,17 @@ request (staging into the default branch) is reported instead of opening a secon
 opens "Release yyyy-MM-dd" with the body "Promote staging to production. Opened with GitDock by <login>.". It still
 needs the approvals the club rules ask for before it goes live.
 
+## Undo release
+
+Only for club projects and only for Leads, like Promote. Takes the newest merged request from staging into the
+default branch (`gh pr list --head staging --base <default> --state merged`, newest merge time first). Refuses when
+none has been merged. An open request titled "Undo <release title>" is reported instead of opening a second one.
+After a confirmation (naming the release number, title and default branch) it asks GitHub to revert the release
+(GraphQL `revertPullRequest`) with the title "Undo <release title>" and the body "Reverses release #<number>.
+Opened with GitDock by <login>.". Nothing is deleted, merged or force-pushed, so the usual approvals still apply.
+A refusal inside GitHub's answer (an `errors` list) is shown with GitHub's own words. Staging still holds the
+undone changes: the app says so, because they would go live again at the next promote.
+
 ## Still to port
 
-- **Undo release**: find the newest merged release request, refuse a duplicate "Undo <title>" request, and open a
-  request that reverts it.
+Nothing of Phase 4 is left in Core.

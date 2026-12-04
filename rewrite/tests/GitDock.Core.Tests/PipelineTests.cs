@@ -10,12 +10,15 @@ internal sealed class PipelineScript
     public string? PrList { get; set; } = "[]";
     public string? ReleaseList { get; set; } = "[]";
     public List<IReadOnlyList<string>> Calls { get; } = new();
+    public List<string> Bodies { get; } = new();
 
     public FakeToolRunner Runner => new(args =>
     {
         Calls.Add(args);
         if (args[0] == "api")
         {
+            var input = args.ToList().IndexOf("--input");
+            if (input >= 0) Bodies.Add(File.ReadAllText(args[input + 1]));
             var paged = args.Contains("--paginate");
             var endpoint = paged ? args[args.ToList().IndexOf("--slurp") + 1] : args[3];
             var key = (paged ? "LIST " : args[2] + " ") + endpoint;
@@ -257,4 +260,140 @@ public class PipelineTests
 
         Assert.Equal(PromoteOutcome.Opened, Make(s).Promote(Repo, "boss", DateTime.Now, _ => true).Outcome);
     }
+
+    // ---- Undo release ----
+
+    private const string RevertAnswer =
+        "{\"data\":{\"revertPullRequest\":{\"revertPullRequest\":{\"number\":31,\"url\":\"https://github.com/club/app/pull/31\"}}}}";
+
+    private static PipelineScript MergedReleases()
+    {
+        var s = LeadProject();
+        s.ReleaseList =
+            "[{\"number\":20,\"title\":\"Release 2026-11-20\",\"url\":\"u20\",\"id\":\"PR_old\",\"mergedAt\":\"2026-11-20T09:00:00Z\"},"
+          + "{\"number\":29,\"title\":\"Release 2026-12-03\",\"url\":\"u29\",\"id\":\"PR_new\",\"mergedAt\":\"2026-12-03T09:00:00Z\"}]";
+        s.Api["POST graphql"] = RevertAnswer;
+        return s;
+    }
+
+    [Fact]
+    public void Undo_asks_then_reverts_the_newest_release()
+    {
+        var s = MergedReleases();
+        MergedPullRequest? asked = null;
+        string? askedDef = null;
+
+        var result = Make(s).UndoRelease(Repo, "boss", (release, def) => { asked = release; askedDef = def; return true; });
+
+        Assert.Equal(new UndoResult(UndoOutcome.Opened, "https://github.com/club/app/pull/31"), result);
+        Assert.Equal(29, asked!.Number);
+        Assert.Equal("main", askedDef);
+
+        var body = System.Text.Json.JsonDocument.Parse(Assert.Single(s.Bodies)).RootElement;
+        Assert.Contains("revertPullRequest", body.GetProperty("query").GetString());
+        var vars = body.GetProperty("variables");
+        Assert.Equal("PR_new", vars.GetProperty("id").GetString());
+        Assert.Equal("Undo Release 2026-12-03", vars.GetProperty("t").GetString());
+        Assert.Equal("Reverses release #29. Opened with GitDock by boss.", vars.GetProperty("b").GetString());
+    }
+
+    [Fact]
+    public void Undo_looks_for_merged_requests_from_staging_into_the_default_branch()
+    {
+        var s = MergedReleases();
+
+        Make(s).UndoRelease(Repo, "boss", (_, _) => false);
+
+        var args = s.Calls.First(c => c[0] == "pr" && c.Contains("merged")).ToList();
+        Assert.Equal("staging", args[args.IndexOf("--head") + 1]);
+        Assert.Equal("main", args[args.IndexOf("--base") + 1]);
+    }
+
+    [Fact]
+    public void Undo_reports_an_open_undo_request_instead_of_a_second_one()
+    {
+        var s = MergedReleases();
+        s.PrList = "[{\"number\":30,\"title\":\"Undo Release 2026-12-03\",\"url\":\"https://github.com/club/app/pull/30\"}]";
+
+        var result = Make(s).UndoRelease(Repo, "boss", (_, _) => throw new Exception("must not ask"));
+
+        Assert.Equal(new UndoResult(UndoOutcome.AlreadyOpen, "https://github.com/club/app/pull/30"), result);
+        Assert.Empty(s.Bodies);
+    }
+
+    [Fact]
+    public void Undo_does_nothing_when_the_person_says_no()
+    {
+        var s = MergedReleases();
+
+        var result = Make(s).UndoRelease(Repo, "boss", (_, _) => false);
+
+        Assert.Equal(UndoOutcome.Cancelled, result.Outcome);
+        Assert.Empty(s.Bodies);
+    }
+
+    [Fact]
+    public void Undo_refuses_a_personal_project()
+    {
+        var s = MergedReleases();
+        s.Api["GET repos/club/app"] = "{\"default_branch\":\"main\",\"owner\":{\"type\":\"User\"}}";
+
+        var ex = Assert.Throws<InvalidOperationException>(() => Make(s).UndoRelease(Repo, "boss", (_, _) => true));
+
+        Assert.StartsWith("Undo release works for club projects", ex.Message);
+    }
+
+    [Fact]
+    public void Undo_refuses_someone_who_is_not_a_lead()
+    {
+        var s = MergedReleases();
+
+        var ex = Assert.Throws<InvalidOperationException>(() => Make(s).UndoRelease(Repo, "dev", (_, _) => true));
+
+        Assert.StartsWith("Only Leads can undo a release", ex.Message);
+        Assert.Empty(s.Bodies);
+    }
+
+    [Fact]
+    public void Undo_refuses_when_nothing_was_released()
+    {
+        var s = MergedReleases();
+        s.ReleaseList = "[]";
+
+        var ex = Assert.Throws<InvalidOperationException>(() => Make(s).UndoRelease(Repo, "boss", (_, _) => true));
+
+        Assert.Equal("Nothing to undo: no release request from staging into main has been merged yet.", ex.Message);
+    }
+
+    [Fact]
+    public void Undo_passes_on_what_github_says_when_it_refuses_the_revert()
+    {
+        var s = MergedReleases();
+        s.Api["POST graphql"] = "{\"errors\":[{\"message\":\"Pull request is not mergeable\"}]}";
+
+        var ex = Assert.Throws<InvalidOperationException>(() => Make(s).UndoRelease(Repo, "boss", (_, _) => true));
+
+        Assert.Equal("GitHub did not open the undo request: Pull request is not mergeable", ex.Message);
+    }
+
+    [Fact]
+    public void ParseMergedPullRequests_puts_the_newest_merge_first_and_unknown_times_last()
+    {
+        var list = GhClient.ParseMergedPullRequests(
+            "[{\"number\":1,\"title\":\"a\",\"url\":\"u1\",\"id\":\"I1\",\"mergedAt\":\"2026-01-01T00:00:00Z\"},"
+          + "{\"number\":2,\"title\":\"b\",\"url\":\"u2\",\"id\":\"I2\"},"
+          + "{\"number\":3,\"title\":\"c\",\"url\":\"u3\",\"id\":\"I3\",\"mergedAt\":\"2026-02-01T00:00:00Z\"}]");
+
+        Assert.Equal(new[] { 3, 1, 2 }, list.Select(p => p.Number));
+        Assert.Equal("I3", list[0].NodeId);
+        Assert.Empty(GhClient.ParseMergedPullRequests(""));
+        Assert.Empty(GhClient.ParseMergedPullRequests("{}"));
+    }
+
+    [Theory]
+    [InlineData("", "")]
+    [InlineData("{\"data\":null}", "")]
+    [InlineData(RevertAnswer, "https://github.com/club/app/pull/31")]
+    public void ParseRevertUrl_reads_the_new_request_address(string json, string expected)
+        => Assert.Equal(expected, GhClient.ParseRevertUrl(json));
 }

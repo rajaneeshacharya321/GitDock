@@ -20,6 +20,9 @@ public sealed record GhAccount(string Login, string Id, bool HasWorkflow, string
 public sealed record PullRequestInfo(
     int Number, string Title, string State, string Author, string HeadBranch, bool IsDraft, string Url);
 
+/// <summary>A review request that was merged. <paramref name="NodeId"/> is GitHub's own id (needed to revert it).</summary>
+public sealed record MergedPullRequest(int Number, string Title, string Url, string NodeId, DateTimeOffset? MergedAt);
+
 /// <summary>
 /// Talks to GitHub through GitHub CLI (<c>gh</c>), like the PowerShell app does today; later this can
 /// be replaced by direct API calls without changing the callers. Works on top of
@@ -113,6 +116,83 @@ public sealed class GhClient
     /// <summary>The open review request for a branch, or null when there is none.</summary>
     public PullRequestInfo? FindOpenPullRequest(string repo, string head)
         => ListPullRequests(repo, "open", head: head, limit: 5).FirstOrDefault();
+
+    /// <summary>
+    /// Merged review requests from <paramref name="head"/> into <paramref name="baseBranch"/>, newest merge first
+    /// (for "Undo release": the newest one is the release to reverse).
+    /// </summary>
+    public IReadOnlyList<MergedPullRequest> ListMergedPullRequests(string repo, string head, string baseBranch, int limit = 10)
+    {
+        var r = _gh.Run(_workingDirectory, new[]
+        {
+            "pr", "list", "-R", repo, "--head", head, "--base", baseBranch, "--state", "merged",
+            "--limit", limit.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            "--json", "number,title,url,id,mergedAt",
+        });
+        Must(r, "Listing merged review requests");
+        return ParseMergedPullRequests(r.Output);
+    }
+
+    /// <summary>
+    /// Asks GitHub to open a review request that reverses a merged one (<c>revertPullRequest</c>). Nothing is
+    /// merged, deleted or force-pushed. Returns the new request's address (empty if GitHub gave none);
+    /// a refusal throws <see cref="GitException"/> or <see cref="InvalidOperationException"/> with GitHub's words.
+    /// </summary>
+    public string RevertPullRequest(string nodeId, string title, string body)
+    {
+        const string query =
+            "mutation($id:ID!,$t:String!,$b:String!){revertPullRequest(input:{pullRequestId:$id,title:$t,body:$b}){revertPullRequest{number url}}}";
+        var payload = JsonSerializer.Serialize(new { query, variables = new { id = nodeId, t = title, b = body } });
+        return ParseRevertUrl(Api("POST", "graphql", payload));
+    }
+
+    /// <summary>
+    /// Reads the address of the new request out of GitHub's answer to <see cref="RevertPullRequest"/>. GitHub
+    /// answers a refused mutation with success plus an "errors" list: that becomes an exception carrying its message.
+    /// </summary>
+    public static string ParseRevertUrl(string? json)
+    {
+        if (string.IsNullOrWhiteSpace(json)) return string.Empty;
+        using var doc = JsonDocument.Parse(json);
+        var root = doc.RootElement;
+        if (root.ValueKind != JsonValueKind.Object) return string.Empty;
+
+        if (root.TryGetProperty("data", out var data) && data.ValueKind == JsonValueKind.Object
+            && data.TryGetProperty("revertPullRequest", out var outer) && outer.ValueKind == JsonValueKind.Object
+            && outer.TryGetProperty("revertPullRequest", out var made) && made.ValueKind == JsonValueKind.Object)
+            return Text(made, "url");
+
+        if (root.TryGetProperty("errors", out var errors) && errors.ValueKind == JsonValueKind.Array && errors.GetArrayLength() > 0)
+        {
+            var message = errors[0].ValueKind == JsonValueKind.Object ? Text(errors[0], "message") : string.Empty;
+            throw new InvalidOperationException("GitHub did not open the undo request: " + (message.Length > 0 ? message : "unknown reason"));
+        }
+        return string.Empty;
+    }
+
+    /// <summary>
+    /// Reads the JSON that <c>gh pr list --json number,title,url,id,mergedAt</c> prints, newest merge first
+    /// (entries without a merge time come last).
+    /// </summary>
+    public static IReadOnlyList<MergedPullRequest> ParseMergedPullRequests(string? json)
+    {
+        var result = new List<MergedPullRequest>();
+        if (string.IsNullOrWhiteSpace(json)) return result;
+
+        using var doc = JsonDocument.Parse(json);
+        if (doc.RootElement.ValueKind != JsonValueKind.Array) return result;
+
+        foreach (var item in doc.RootElement.EnumerateArray())
+        {
+            if (item.ValueKind != JsonValueKind.Object) continue;
+            var number = item.TryGetProperty("number", out var n) && n.ValueKind == JsonValueKind.Number && n.TryGetInt32(out var parsed)
+                ? parsed : 0;
+            DateTimeOffset? mergedAt = DateTimeOffset.TryParse(Text(item, "mergedAt"), System.Globalization.CultureInfo.InvariantCulture,
+                System.Globalization.DateTimeStyles.AssumeUniversal, out var when) ? when : null;
+            result.Add(new MergedPullRequest(number, Text(item, "title"), Text(item, "url"), Text(item, "id"), mergedAt));
+        }
+        return result.OrderByDescending(p => p.MergedAt ?? DateTimeOffset.MinValue).ToList();
+    }
 
     /// <summary>
     /// Opens a review request from <paramref name="head"/> into <paramref name="baseBranch"/>. Returns its
