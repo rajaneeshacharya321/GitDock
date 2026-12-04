@@ -92,6 +92,27 @@ public sealed class GhClient
     }
 
     /// <summary>
+    /// The accounts signed in to GitHub CLI on this computer. Empty when there are none. The exit code is
+    /// ignored on purpose: gh reports failure when any one account has a stale sign-in.
+    /// </summary>
+    public IReadOnlyList<string> ListAccounts()
+    {
+        var status = Run("auth", "status", "--hostname", Host);
+        return GhScopes.Accounts(status.Output + "\n" + status.Error);
+    }
+
+    /// <summary>
+    /// Makes another signed-in account the active one (<c>gh auth switch</c>). This affects every use of
+    /// GitHub CLI on this computer, not only GitDock.
+    /// </summary>
+    public void SwitchAccount(string login)
+    {
+        if (!ClubClient.IsValidLogin(login))
+            throw new ArgumentException($"\"{login}\" is not a GitHub user name.", nameof(login));
+        Must(Run("auth", "switch", "--hostname", Host, "--user", login), "Switching the account");
+    }
+
+    /// <summary>
     /// Lists review requests of a repository ("owner/name"). Every filter is optional.
     /// <paramref name="state"/> is open, closed, merged or all.
     /// </summary>

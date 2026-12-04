@@ -72,6 +72,18 @@ public partial class MainWindow : Window
         {
             if (DataContext is MainViewModel vm) await vm.CheckAccountAsync();
         };
+        ListAccountsButton.Click += async (_, _) =>
+        {
+            if (DataContext is MainViewModel vm) await vm.LoadAccountsAsync();
+        };
+        SwitchAccountButton.Click += async (_, _) =>
+        {
+            if (DataContext is not MainViewModel vm || vm.SelectedAccount is not { } login) return;
+            if (await ConfirmAsync("Switch account?",
+                    $"Use {login} from now on?\n\nThis also changes the account GitHub CLI uses in your terminal.",
+                    "Yes, switch"))
+                await vm.SwitchAccountAsync();
+        };
         ReviewButton.Click += async (_, _) =>
         {
             if (DataContext is MainViewModel vm) await vm.SendForReviewAsync();

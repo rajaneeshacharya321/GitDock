@@ -62,6 +62,15 @@ public static class GhScopes
         return string.Empty;
     }
 
+    /// <summary>The user names of all accounts <c>gh auth status</c> lists, in its order, each once.</summary>
+    public static IReadOnlyList<string> Accounts(string? statusText)
+        => (statusText ?? string.Empty).Split('\n')
+            .Select(line => AccountLine.Match(line.TrimEnd('\r')))
+            .Where(m => m.Success)
+            .Select(m => m.Groups[1].Value)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
     /// <summary>Splits a scopes text ("'repo', 'gist'" or "repo, gist") into single names.</summary>
     public static IReadOnlyList<string> Split(string? scopesText)
         => Splitter.Split(scopesText ?? string.Empty).Where(x => x.Length > 0).ToList();

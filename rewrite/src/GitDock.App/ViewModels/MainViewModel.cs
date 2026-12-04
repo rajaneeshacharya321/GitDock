@@ -261,6 +261,66 @@ public sealed class MainViewModel : ObservableBase
         OnPropertyChanged(nameof(CanRemovePerson));
     }
 
+    private string? _selectedAccount;
+
+    /// <summary>The accounts signed in to GitHub CLI (empty until <see cref="LoadAccountsAsync"/> ran).</summary>
+    public ObservableCollection<string> Accounts { get; } = new();
+
+    /// <summary>The account picked in the list.</summary>
+    public string? SelectedAccount
+    {
+        get => _selectedAccount;
+        set => Set(ref _selectedAccount, value);
+    }
+
+    /// <summary>Reads which accounts are signed in on this computer. Changes nothing.</summary>
+    public async Task LoadAccountsAsync()
+    {
+        IReadOnlyList<string>? found = null;
+        await RunCoreAsync("Reading the accounts", () =>
+        {
+            found = _gh.ListAccounts();
+            return $"{found.Count} account(s) signed in.";
+        });
+        if (found == null) return;
+        Accounts.Clear();
+        foreach (var a in found) Accounts.Add(a);
+    }
+
+    /// <summary>
+    /// Switches GitHub CLI to the picked account, forgets what was read as the previous one and checks the
+    /// sign-in again. The caller asks first.
+    /// </summary>
+    public async Task SwitchAccountAsync()
+    {
+        var login = SelectedAccount;
+        if (login == null || IsBusy) { AddLog("Pick an account in the list first."); return; }
+        var switched = false;
+        await RunCoreAsync("Switching the account", () =>
+        {
+            _gh.SwitchAccount(login);
+            switched = true;
+            return $"GitHub CLI now uses {login}.";
+        });
+        if (!switched) return;
+        // The old role must not stay in force if the new check fails.
+        _login = null;
+        _role = null;
+        AccountText = "GitHub sign-in not checked";
+        PullRequests.Clear();
+        SelectedPullRequest = null;
+        People.Clear();
+        SelectedPerson = null;
+        ClubReport.Clear();
+        Stages.Clear();
+        OnPropertyChanged(nameof(CanReview));
+        OnPropertyChanged(nameof(CanComment));
+        OnPropertyChanged(nameof(CanPromote));
+        OnPropertyChanged(nameof(CanManage));
+        OnPropertyChanged(nameof(CanRemovePerson));
+        await CheckAccountAsync();
+    }
+
     /// <summary>True when the signed-in person's club role allows approving other people's work.</summary>
     public bool CanReview => _role is { } r && RolePolicy.CanApproveWork(r) && SelectedPullRequest != null && !IsBusy;
 
