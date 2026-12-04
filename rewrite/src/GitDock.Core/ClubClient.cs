@@ -1,7 +1,22 @@
 using System.Text;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 
 namespace GitDock.Core;
+
+/// <summary>A person in the club's organization: their club role (null when they are in none of the club teams) and whether they were only invited so far.</summary>
+public sealed record ClubPerson(string Login, ClubRole? Role, bool Pending)
+{
+    /// <summary>The role in plain words, for a list.</summary>
+    public string RoleText => Pending ? "Invitation pending" : Role switch
+    {
+        ClubRole.Admin => "Admin (organization owner)",
+        ClubRole.Lead => "Lead",
+        ClubRole.Developer => "Developer",
+        ClubRole.Intern => "Intern",
+        _ => "No club role yet",
+    };
+}
 
 /// <summary>
 /// The GitHub calls of Club setup: the three teams, their access to a project, the staging branch, a file
@@ -115,6 +130,7 @@ public sealed class ClubClient
     /// </summary>
     public void SetRole(string org, string login, ClubRole role, string? repo = null)
     {
+        RequireLogin(login);
         EnsureTeams(org);
         if (!string.IsNullOrEmpty(repo)) GrantTeams(org, repo);
 
@@ -147,6 +163,78 @@ public sealed class ClubClient
             if (!string.IsNullOrWhiteSpace(m) && ReadString(m, "state") == "active") teams.Add(team.Slug);
         }
         return RolePolicy.FromTeams(teams, isOwner);
+    }
+
+    /// <summary>
+    /// Everyone in the organization with their club role, plus people who were invited and have not joined
+    /// yet. Highest role first, then people without a club role, then pending invitations; each group by
+    /// name. Reads only (about five GitHub calls, however many people there are). A refusal while reading
+    /// the member list throws <see cref="GitException"/>; teams or invitations that cannot be read count as empty.
+    /// </summary>
+    public IReadOnlyList<ClubPerson> ListPeople(string org)
+    {
+        var owners = Logins(_gh.ApiList($"orgs/{org}/members?role=admin&per_page=100"));
+        var everyone = Logins(_gh.ApiList($"orgs/{org}/members?per_page=100"));
+
+        var teamsOf = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
+        foreach (var team in ClubRules.Teams)
+        {
+            foreach (var login in Logins(_gh.TryApiList($"orgs/{org}/teams/{team.Slug}/members?per_page=100")))
+            {
+                if (!teamsOf.TryGetValue(login, out var list)) teamsOf[login] = list = new List<string>();
+                list.Add(team.Slug);
+            }
+        }
+
+        var people = new List<ClubPerson>();
+        foreach (var login in everyone)
+        {
+            teamsOf.TryGetValue(login, out var teams);
+            people.Add(new ClubPerson(login, RolePolicy.FromTeams(teams ?? new List<string>(), owners.Contains(login)), false));
+        }
+        foreach (var login in Logins(_gh.TryApiList($"orgs/{org}/invitations?per_page=100")))
+        {
+            if (!everyone.Contains(login)) people.Add(new ClubPerson(login, null, true));
+        }
+
+        return people
+            .OrderByDescending(p => p.Role.HasValue ? (int)p.Role.Value : -1)
+            .ThenBy(p => p.Pending)
+            .ThenBy(p => p.Login, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+    }
+
+    /// <summary>
+    /// Takes a person out of the organization (which removes them from every club team too), or cancels
+    /// their invitation when they have not joined yet. GitHub refuses to remove the last owner.
+    /// </summary>
+    public void RemovePerson(string org, string login)
+    {
+        RequireLogin(login);
+        _gh.Api("DELETE", $"orgs/{org}/memberships/{login}");
+    }
+
+    /// <summary>True when <paramref name="login"/> looks like a GitHub user name (letters, digits and single hyphens, up to 39 characters).</summary>
+    public static bool IsValidLogin(string? login)
+        => !string.IsNullOrEmpty(login) && Regex.IsMatch(login, "^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}\\z");
+
+    private static void RequireLogin(string? login)
+    {
+        if (!IsValidLogin(login))
+            throw new InvalidOperationException($"\"{login}\" is not a GitHub user name. Use the name that appears after github.com/ on their profile.");
+    }
+
+    private static HashSet<string> Logins(IEnumerable<JsonElement> items)
+    {
+        var set = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var item in items)
+        {
+            if (item.ValueKind == JsonValueKind.Object
+                && item.TryGetProperty("login", out var l) && l.ValueKind == JsonValueKind.String
+                && !string.IsNullOrEmpty(l.GetString()))
+                set.Add(l.GetString()!);
+        }
+        return set;
     }
 
     /// <summary>

@@ -22,6 +22,28 @@ public partial class MainWindow : Window
         NavPipelineButton.Click += (_, _) => (DataContext as MainViewModel)?.ShowPage(2);
         NavAccountsButton.Click += (_, _) => (DataContext as MainViewModel)?.ShowPage(3);
         NavClubButton.Click += (_, _) => (DataContext as MainViewModel)?.ShowPage(4);
+        NavPeopleButton.Click += (_, _) => (DataContext as MainViewModel)?.ShowPage(5);
+        PeopleButton.Click += async (_, _) =>
+        {
+            if (DataContext is MainViewModel vm) await vm.LoadPeopleAsync();
+        };
+        SetPersonRoleButton.Click += async (_, _) =>
+        {
+            if (DataContext is not MainViewModel vm) return;
+            var who = vm.PersonLogin.Trim();
+            if (await ConfirmAsync("Set this role?",
+                    $"Give {who} the role {vm.PersonRole} in the organization of {vm.GitHubRepoName}?\n\nA person who is not a member yet gets an invitation from GitHub. Admins become organization owners.",
+                    "Yes, do it"))
+                await vm.SetPersonRoleAsync();
+        };
+        RemovePersonButton.Click += async (_, _) =>
+        {
+            if (DataContext is not MainViewModel vm || vm.SelectedPerson is not { } person) return;
+            if (await ConfirmAsync("Remove this person?",
+                    $"Remove {person.Info.Login} from the organization of {vm.GitHubRepoName}?\n\nThey lose access to all its projects. You can invite them again later.",
+                    "Yes, remove"))
+                await vm.RemovePersonAsync();
+        };
         CheckRulesButton.Click += async (_, _) =>
         {
             if (DataContext is MainViewModel vm) await vm.CheckRulesAsync();

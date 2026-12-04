@@ -31,13 +31,13 @@ public sealed class MainViewModel : ObservableBase
     public string GitHubRepoName { get => _gitHubRepo; private set => Set(ref _gitHubRepo, value); }
     public string CommitMessage { get => _commitMessage; set => Set(ref _commitMessage, value); }
     public string TaskName { get => _taskName; set => Set(ref _taskName, value); }
-    public bool IsBusy { get => _busy; private set { if (Set(ref _busy, value)) { OnPropertyChanged(nameof(CanAct)); OnPropertyChanged(nameof(NotBusy)); OnPropertyChanged(nameof(CanReview)); OnPropertyChanged(nameof(CanComment)); OnPropertyChanged(nameof(CanRead)); OnPropertyChanged(nameof(CanPromote)); } } }
+    public bool IsBusy { get => _busy; private set { if (Set(ref _busy, value)) { OnPropertyChanged(nameof(CanAct)); OnPropertyChanged(nameof(NotBusy)); OnPropertyChanged(nameof(CanReview)); OnPropertyChanged(nameof(CanComment)); OnPropertyChanged(nameof(CanRead)); OnPropertyChanged(nameof(CanPromote)); OnPropertyChanged(nameof(CanManage)); OnPropertyChanged(nameof(CanRemovePerson)); } } }
     public bool CanAct => _repo != null && !IsBusy;
     public bool NotBusy => !IsBusy;
     public string AccountText { get => _accountText; private set => Set(ref _accountText, value); }
     public string ReviewTitle { get => _reviewTitle; set => Set(ref _reviewTitle, value); }
 
-    /// <summary>The page shown next to the sidebar: 0 Simple flow, 1 Review inbox, 2 Pipeline, 3 Accounts.</summary>
+    /// <summary>The page shown next to the sidebar: 0 Simple flow, 1 Review inbox, 2 Pipeline, 3 Accounts, 4 Club setup, 5 People.</summary>
     public int Page
     {
         get => _page;
@@ -49,6 +49,7 @@ public sealed class MainViewModel : ObservableBase
             OnPropertyChanged(nameof(IsPipelinePage));
             OnPropertyChanged(nameof(IsAccountsPage));
             OnPropertyChanged(nameof(IsClubPage));
+            OnPropertyChanged(nameof(IsPeoplePage));
         }
     }
     public bool IsFlowPage => _page == 0;
@@ -56,11 +57,12 @@ public sealed class MainViewModel : ObservableBase
     public bool IsPipelinePage => _page == 2;
     public bool IsAccountsPage => _page == 3;
     public bool IsClubPage => _page == 4;
+    public bool IsPeoplePage => _page == 5;
 
-    /// <summary>Shows one page of the sidebar; numbers outside 0-4 are ignored.</summary>
+    /// <summary>Shows one page of the sidebar; numbers outside 0-5 are ignored.</summary>
     public void ShowPage(int page)
     {
-        if (page is >= 0 and <= 4) Page = page;
+        if (page is >= 0 and <= 5) Page = page;
     }
 
     /// <summary>Open review requests of the GitHub project, one line each.</summary>
@@ -101,6 +103,8 @@ public sealed class MainViewModel : ObservableBase
             GitHubRepoName = "";
             OnPropertyChanged(nameof(CanAct));
             OnPropertyChanged(nameof(CanPromote));
+            OnPropertyChanged(nameof(CanManage));
+            OnPropertyChanged(nameof(CanRemovePerson));
             return;
         }
 
@@ -138,6 +142,8 @@ public sealed class MainViewModel : ObservableBase
         Status = Changes.Count == 0 ? "Clean: nothing to commit." : $"{Changes.Count} changed file(s).";
         OnPropertyChanged(nameof(CanAct));
         OnPropertyChanged(nameof(CanPromote));
+        OnPropertyChanged(nameof(CanManage));
+        OnPropertyChanged(nameof(CanRemovePerson));
     }
 
     private void OnStageToggled(ChangeItem item, bool staged)
@@ -251,6 +257,8 @@ public sealed class MainViewModel : ObservableBase
         OnPropertyChanged(nameof(CanReview));
         OnPropertyChanged(nameof(CanComment));
         OnPropertyChanged(nameof(CanPromote));
+        OnPropertyChanged(nameof(CanManage));
+        OnPropertyChanged(nameof(CanRemovePerson));
     }
 
     /// <summary>True when the signed-in person's club role allows approving other people's work.</summary>
@@ -451,6 +459,114 @@ public sealed class MainViewModel : ObservableBase
         Stages.Clear();
         foreach (var s in board.Stages) Stages.Add(new StageItem(s));
         foreach (var note in board.Notes) AddLog(note);
+    }
+
+    // ---- People ----
+    private string _personLogin = "";
+    private ClubRole _personRole = ClubRole.Developer;
+    private PersonItem? _selectedPerson;
+
+    /// <summary>The club's people with their roles (empty until <see cref="LoadPeopleAsync"/> ran).</summary>
+    public ObservableCollection<PersonItem> People { get; } = new();
+
+    /// <summary>The roles that can be given, lowest first.</summary>
+    public IReadOnlyList<ClubRole> RoleChoices { get; } = new[] { ClubRole.Intern, ClubRole.Developer, ClubRole.Lead, ClubRole.Admin };
+
+    /// <summary>The GitHub user name to invite or change (filled in when a person is picked in the list).</summary>
+    public string PersonLogin { get => _personLogin; set => Set(ref _personLogin, value); }
+
+    /// <summary>The role to give <see cref="PersonLogin"/>.</summary>
+    public ClubRole PersonRole { get => _personRole; set => Set(ref _personRole, value); }
+
+    /// <summary>The person picked in the list.</summary>
+    public PersonItem? SelectedPerson
+    {
+        get => _selectedPerson;
+        set
+        {
+            if (!Set(ref _selectedPerson, value)) return;
+            if (value != null)
+            {
+                PersonLogin = value.Info.Login;
+                if (value.Info.Role is { } r) PersonRole = r;
+            }
+            OnPropertyChanged(nameof(CanRemovePerson));
+        }
+    }
+
+    /// <summary>True for club admins with a project open; GitHub re-checks this.</summary>
+    public bool CanManage => _role is { } r && RolePolicy.CanManageClub(r) && CanAct;
+
+    /// <summary>True when an admin has picked a person in the list.</summary>
+    public bool CanRemovePerson => CanManage && SelectedPerson != null;
+
+    /// <summary>Reads everyone in the project's organization with their club role. Changes nothing.</summary>
+    public async Task LoadPeopleAsync()
+    {
+        IReadOnlyList<ClubPerson>? found = null;
+        await RunAsync("Reading the people", repo =>
+        {
+            var parts = repo.GitHubRepo()?.Split('/');
+            if (parts is not { Length: 2 }) return "This project has no GitHub origin.";
+            try { found = new ClubClient(_gh).ListPeople(parts[0]); }
+            catch (GitException ex) { return ClubRules.Explain(ex.Message); }
+            return $"{found.Count} people listed for {parts[0]}.";
+        });
+        if (found == null) return;
+        People.Clear();
+        foreach (var p in found) People.Add(new PersonItem(p));
+    }
+
+    /// <summary>
+    /// Invites the typed person or gives an existing member the chosen role (club admins only; GitHub still
+    /// has the last word). The caller asks first. Your own role cannot be lowered here: that could lock
+    /// you out of the club.
+    /// </summary>
+    public async Task SetPersonRoleAsync()
+    {
+        var login = PersonLogin.Trim();
+        var role = PersonRole;
+        if (!CanManage) { AddLog("Only club admins can change roles. Check the GitHub sign-in first."); return; }
+        if (!ClubClient.IsValidLogin(login)) { AddLog($"\"{login}\" is not a GitHub user name."); return; }
+        if (string.Equals(login, _login, StringComparison.OrdinalIgnoreCase) && role != ClubRole.Admin)
+        { AddLog("You cannot lower your own role here: it could lock you out of the club. Ask another admin."); return; }
+
+        var done = false;
+        await RunAsync("Setting the role", repo =>
+        {
+            var parts = repo.GitHubRepo()?.Split('/');
+            if (parts is not { Length: 2 }) return "This project has no GitHub origin.";
+            try { new ClubClient(_gh).SetRole(parts[0], login, role, parts[1]); }
+            catch (GitException ex) { return ClubRules.Explain(ex.Message); }
+            done = true;
+            return $"{login} now has the role {role}. A new person has to accept the invitation from GitHub first.";
+        });
+        if (done) await LoadPeopleAsync();
+    }
+
+    /// <summary>
+    /// Takes the picked person out of the organization (or cancels their invitation); club admins only.
+    /// The caller asks first. You cannot remove yourself here.
+    /// </summary>
+    public async Task RemovePersonAsync()
+    {
+        var person = SelectedPerson;
+        if (person == null) return;
+        if (!CanManage) { AddLog("Only club admins can remove people."); return; }
+        if (string.Equals(person.Info.Login, _login, StringComparison.OrdinalIgnoreCase))
+        { AddLog("You cannot remove yourself here. Ask another admin."); return; }
+
+        var done = false;
+        await RunAsync("Removing the person", repo =>
+        {
+            var org = repo.GitHubRepo()?.Split('/')[0];
+            if (org == null) return "This project has no GitHub origin.";
+            try { new ClubClient(_gh).RemovePerson(org, person.Info.Login); }
+            catch (GitException ex) { return ClubRules.Explain(ex.Message); }
+            done = true;
+            return $"Removed {person.Info.Login} from {org}.";
+        });
+        if (done) await LoadPeopleAsync();
     }
 
     /// <summary>Lists the open review requests of the GitHub project.</summary>
