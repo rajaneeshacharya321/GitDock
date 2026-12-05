@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using CommunityToolkit.Mvvm.Input;
 using GitDock.App.Pages.Accounts;
 using GitDock.App.Pages.Club;
 using GitDock.App.Pages.Flow;
@@ -22,28 +23,38 @@ public sealed class MainViewModel : ObservableBase, IShellHost
             .Register(new PageDefinition("club", "Club setup", "TEAM", true, true, () => new ClubViewModel(this)))
             .Register(new PageDefinition("people", "People", "TEAM", true, true, () => new PeopleViewModel(this)))
             .Register(new PageDefinition("accounts", "Accounts", "ACCOUNTS", false, false, () => new AccountsViewModel(this)));
+        NavSections = Pages.Sections
+            .Select(g => new NavSection(g.Key, g.Select(d => new NavItem(d)).ToList()))
+            .ToList();
+        ShowPageCommand = new RelayCommand<string>(id => { if (id != null) ShowPage(id); });
+        ShowPage("flow");
     }
 
-    /// <summary>The Simple flow page view-model, built on first use.</summary>
-    public PageViewModel FlowPage => Pages.Open("flow");
-
-    /// <summary>The People page view-model, built on first use.</summary>
-    public PageViewModel PeoplePage => Pages.Open("people");
-
-    /// <summary>The Club setup page view-model, built on first use.</summary>
-    public PageViewModel ClubPage => Pages.Open("club");
-
-    /// <summary>The Review inbox page view-model, built on first use.</summary>
-    public PageViewModel InboxPage => Pages.Open("inbox");
-
-    /// <summary>The Pipeline page view-model, built on first use.</summary>
-    public PageViewModel PipelinePage => Pages.Open("pipeline");
-
-    /// <summary>The pages that already live on the new shell (the others are still in this class).</summary>
+    /// <summary>The pages of the app; the sidebar is generated from it.</summary>
     public PageRegistry Pages { get; }
 
-    /// <summary>The Accounts page view-model, built on first use.</summary>
-    public PageViewModel AccountsPage => Pages.Open("accounts");
+    /// <summary>The sidebar: sections of buttons, one per registered page.</summary>
+    public IReadOnlyList<NavSection> NavSections { get; }
+
+    /// <summary>Shows the page whose id is the command parameter.</summary>
+    public IRelayCommand<string> ShowPageCommand { get; }
+
+    private PageViewModel? _currentPage;
+
+    /// <summary>The page shown next to the sidebar.</summary>
+    public PageViewModel? CurrentPage { get => _currentPage; private set => Set(ref _currentPage, value); }
+
+    /// <summary>Shows one page by id and tells it it is shown; unknown ids are ignored.</summary>
+    public void ShowPage(string id)
+    {
+        if (Pages.Find(id) == null) return;
+        var page = Pages.Open(id);
+        CurrentPage = page;
+        foreach (var section in NavSections)
+            foreach (var item in section.Items)
+                item.IsActive = item.Id == id;
+        _ = page.OnShownAsync();
+    }
 
     /// <summary>Dialog service; the main window supplies the real one.</summary>
     public IDialogService Dialogs { get; set; } = new DenyDialogService();
@@ -84,43 +95,15 @@ public sealed class MainViewModel : ObservableBase, IShellHost
     private ClubRole? _role;
     private readonly GhClient _gh = new(GhClient.CreateRunner());
     private string? _selectedBranch;
-    private int _page;
     public string RepoPath { get => _repoPath; set => Set(ref _repoPath, value); }
     public string Status { get => _status; private set => Set(ref _status, value); }
     public string Branch { get => _branch; private set => Set(ref _branch, value); }
     public string GitHubRepoName { get => _gitHubRepo; private set => Set(ref _gitHubRepo, value); }
-    public bool IsBusy { get => _busy; private set { if (Set(ref _busy, value)) { OnPropertyChanged(nameof(CanAct)); OnPropertyChanged(nameof(NotBusy)); OnPropertyChanged(nameof(CanPromote)); } } }
+    public bool IsBusy { get => _busy; private set { if (Set(ref _busy, value)) { OnPropertyChanged(nameof(CanAct)); OnPropertyChanged(nameof(NotBusy)); } } }
     public bool CanAct => _repo != null && !IsBusy;
     public bool NotBusy => !IsBusy;
     public string AccountText { get => _accountText; private set => Set(ref _accountText, value); }
 
-    /// <summary>The page shown next to the sidebar: 0 Simple flow, 1 Review inbox, 2 Pipeline, 3 Accounts, 4 Club setup, 5 People.</summary>
-    public int Page
-    {
-        get => _page;
-        private set
-        {
-            if (!Set(ref _page, value)) return;
-            OnPropertyChanged(nameof(IsFlowPage));
-            OnPropertyChanged(nameof(IsInboxPage));
-            OnPropertyChanged(nameof(IsPipelinePage));
-            OnPropertyChanged(nameof(IsAccountsPage));
-            OnPropertyChanged(nameof(IsClubPage));
-            OnPropertyChanged(nameof(IsPeoplePage));
-        }
-    }
-    public bool IsFlowPage => _page == 0;
-    public bool IsInboxPage => _page == 1;
-    public bool IsPipelinePage => _page == 2;
-    public bool IsAccountsPage => _page == 3;
-    public bool IsClubPage => _page == 4;
-    public bool IsPeoplePage => _page == 5;
-
-    /// <summary>Shows one page of the sidebar; numbers outside 0-5 are ignored.</summary>
-    public void ShowPage(int page)
-    {
-        if (page is >= 0 and <= 5) Page = page;
-    }
 
     /// <summary>Local branches, for the branch switcher.</summary>
     public ObservableCollection<string> Branches { get; } = new();
@@ -155,7 +138,6 @@ public sealed class MainViewModel : ObservableBase, IShellHost
             _gitHubFullName = null;
             OnPropertyChanged(nameof(GitHubRepoFullName));
             OnPropertyChanged(nameof(CanAct));
-            OnPropertyChanged(nameof(CanPromote));
             return;
         }
 
@@ -192,7 +174,6 @@ public sealed class MainViewModel : ObservableBase, IShellHost
         finally { _refreshing = false; }
         Status = _changedFiles.Count == 0 ? "Clean: nothing to commit." : $"{_changedFiles.Count} changed file(s).";
         OnPropertyChanged(nameof(CanAct));
-        OnPropertyChanged(nameof(CanPromote));
     }
 
     private void SetChangedFiles(IReadOnlyList<StatusEntry> files)
@@ -239,7 +220,6 @@ public sealed class MainViewModel : ObservableBase, IShellHost
         _login = login;
         _role = role;
         AccountText = role is null ? text : $"{text} ({role})";
-        OnPropertyChanged(nameof(CanPromote));
     }
 
     /// <inheritdoc />
@@ -249,14 +229,10 @@ public sealed class MainViewModel : ObservableBase, IShellHost
         _role = null;
         AccountText = "GitHub sign-in not checked";
         foreach (var page in Pages.OpenPages) page.OnSessionReset();
-        OnPropertyChanged(nameof(CanPromote));
     }
 
     /// <summary>Runs slow work as one job (see <see cref="IShellHost.RunJobAsync"/>).</summary>
     public Task<bool> RunJobAsync(string title, Func<string> work) => RunCoreAsync(title, work);
-
-    /// <summary>True for Leads (and admins) with a project open; Promote re-checks this against GitHub.</summary>
-    public bool CanPromote => _role is { } r && RolePolicy.CanPromote(r) && CanAct;
 
     private Task RunAsync(string what, Func<GitRepo, string> work)
     {

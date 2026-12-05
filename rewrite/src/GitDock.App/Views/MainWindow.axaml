@@ -1,6 +1,7 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:GitDock.App.ViewModels"
+        xmlns:shell="using:GitDock.App.Shell"
         x:Class="GitDock.App.Views.MainWindow"
         x:DataType="vm:MainViewModel"
         Title="GitDock" Width="1200" Height="680">
@@ -15,15 +16,25 @@
   <DockPanel Margin="16">
     <StackPanel DockPanel.Dock="Left" Width="170" Margin="0,0,16,0" Spacing="6">
       <TextBlock Text="GitDock" FontSize="18" FontWeight="SemiBold" />
-      <TextBlock Text="WORK" FontSize="11" Opacity="0.6" Margin="0,8,0,0" />
-      <Button Name="NavFlowButton" Classes="nav" Classes.active="{Binding IsFlowPage}" Content="Simple flow" />
-      <TextBlock Text="TEAM" FontSize="11" Opacity="0.6" Margin="0,8,0,0" />
-      <Button Name="NavInboxButton" Classes="nav" Classes.active="{Binding IsInboxPage}" Content="Review inbox" />
-      <Button Name="NavPipelineButton" Classes="nav" Classes.active="{Binding IsPipelinePage}" Content="Pipeline" />
-      <Button Name="NavClubButton" Classes="nav" Classes.active="{Binding IsClubPage}" Content="Club setup" />
-      <Button Name="NavPeopleButton" Classes="nav" Classes.active="{Binding IsPeoplePage}" Content="People" />
-      <TextBlock Text="ACCOUNTS" FontSize="11" Opacity="0.6" Margin="0,8,0,0" />
-      <Button Name="NavAccountsButton" Classes="nav" Classes.active="{Binding IsAccountsPage}" Content="Accounts" />
+      <ItemsControl ItemsSource="{Binding NavSections}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="shell:NavSection">
+            <StackPanel Spacing="6">
+              <TextBlock Text="{Binding Title}" FontSize="11" Opacity="0.6" Margin="0,8,0,0" />
+              <ItemsControl ItemsSource="{Binding Items}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="shell:NavItem">
+                    <Button Classes="nav" Classes.active="{Binding IsActive}" Content="{Binding Title}"
+                            Margin="0,0,0,6"
+                            Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).ShowPageCommand}"
+                            CommandParameter="{Binding Id}" />
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
     </StackPanel>
     <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="8">
       <TextBox Width="520" Text="{Binding RepoPath}" PlaceholderText="Repository folder" />
@@ -39,26 +50,7 @@
     <Grid DockPanel.Dock="Bottom" Margin="0,12,0,0" ColumnDefinitions="*,Auto,Auto" Height="120">
       <ListBox Grid.Column="0" ItemsSource="{Binding Log}" />
     </Grid>
-    <Grid Margin="0,12,0,0">
-
-      <!-- Simple flow (on the new shell: Pages/Flow) -->
-      <ContentControl IsVisible="{Binding IsFlowPage}" Content="{Binding FlowPage}" />
-
-      <!-- Review inbox (on the new shell: Pages/Inbox) -->
-      <ContentControl IsVisible="{Binding IsInboxPage}" Content="{Binding InboxPage}" />
-
-      <!-- Pipeline (on the new shell: Pages/Pipeline) -->
-      <ContentControl IsVisible="{Binding IsPipelinePage}" Content="{Binding PipelinePage}" />
-
-      <!-- Club setup (on the new shell: Pages/Club) -->
-      <ContentControl IsVisible="{Binding IsClubPage}" Content="{Binding ClubPage}" />
-
-      <!-- People (on the new shell: Pages/People) -->
-      <ContentControl IsVisible="{Binding IsPeoplePage}" Content="{Binding PeoplePage}" />
-
-      <!-- Accounts (on the new shell: Pages/Accounts) -->
-      <ContentControl IsVisible="{Binding IsAccountsPage}" Content="{Binding AccountsPage}" />
-
-    </Grid>
+    <!-- The page shown now; each page is built from the page list (Shell/PageRegistry) -->
+    <ContentControl Margin="0,12,0,0" Content="{Binding CurrentPage}" />
   </DockPanel>
 </Window>
