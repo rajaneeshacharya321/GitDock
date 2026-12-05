@@ -8,8 +8,18 @@ namespace GitDock.App.Shell;
 public interface IShellHost : INotifyPropertyChanged
 {
     GhClient Gh { get; }
+
+    /// <summary>The git runner of the shell; pass it to Core classes such as <c>GitActions</c>.</summary>
+    GitRunner Git { get; }
+
     IDialogService Dialogs { get; }
     bool IsBusy { get; }
+
+    /// <summary>True when a project is open and no job is running (what most project buttons need).</summary>
+    bool CanAct { get; }
+
+    /// <summary>The changed files of the open project, re-read after every job. Empty when no project is open.</summary>
+    IReadOnlyList<StatusEntry> ChangedFiles { get; }
 
     /// <summary>"owner/repo" of the open project's GitHub origin; null when no project is open or it has no origin.</summary>
     string? GitHubRepoFullName { get; }
@@ -28,6 +38,12 @@ public interface IShellHost : INotifyPropertyChanged
     /// work finished without an error; false when it failed or another job was running.
     /// </summary>
     Task<bool> RunJobAsync(string title, Func<string> work);
+
+    /// <summary>
+    /// Like <see cref="RunJobAsync"/> but the work gets the open project. Returns false (and does nothing) when no
+    /// project is open or another job is running.
+    /// </summary>
+    Task<bool> RunProjectJobAsync(string title, Func<GitRepo, string> work);
 
     /// <summary>Asks GitHub CLI who is signed in and, for a club project, the person's role.</summary>
     Task CheckAccountAsync();

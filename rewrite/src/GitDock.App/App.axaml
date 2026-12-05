@@ -5,9 +5,13 @@
              xmlns:inbox="using:GitDock.App.Pages.Inbox"
              xmlns:club="using:GitDock.App.Pages.Club"
              xmlns:people="using:GitDock.App.Pages.People"
+             xmlns:flow="using:GitDock.App.Pages.Flow"
              x:Class="GitDock.App.App"
              RequestedThemeVariant="Dark">
   <Application.DataTemplates>
+    <DataTemplate DataType="flow:FlowViewModel">
+      <flow:FlowView />
+    </DataTemplate>
     <DataTemplate DataType="people:PeopleViewModel">
       <people:PeopleView />
     </DataTemplate>

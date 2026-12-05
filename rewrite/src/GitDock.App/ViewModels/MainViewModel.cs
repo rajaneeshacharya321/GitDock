@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using GitDock.App.Pages.Accounts;
 using GitDock.App.Pages.Club;
+using GitDock.App.Pages.Flow;
 using GitDock.App.Pages.Inbox;
 using GitDock.App.Pages.People;
 using GitDock.App.Pages.Pipeline;
@@ -15,12 +16,16 @@ public sealed class MainViewModel : ObservableBase, IShellHost
     public MainViewModel()
     {
         Pages = new PageRegistry()
+            .Register(new PageDefinition("flow", "Simple flow", "WORK", false, false, () => new FlowViewModel(this)))
             .Register(new PageDefinition("inbox", "Review inbox", "TEAM", true, true, () => new InboxViewModel(this)))
             .Register(new PageDefinition("pipeline", "Pipeline", "TEAM", true, true, () => new PipelineViewModel(this)))
             .Register(new PageDefinition("club", "Club setup", "TEAM", true, true, () => new ClubViewModel(this)))
             .Register(new PageDefinition("people", "People", "TEAM", true, true, () => new PeopleViewModel(this)))
             .Register(new PageDefinition("accounts", "Accounts", "ACCOUNTS", false, false, () => new AccountsViewModel(this)));
     }
+
+    /// <summary>The Simple flow page view-model, built on first use.</summary>
+    public PageViewModel FlowPage => Pages.Open("flow");
 
     /// <summary>The People page view-model, built on first use.</summary>
     public PageViewModel PeoplePage => Pages.Open("people");
@@ -46,6 +51,14 @@ public sealed class MainViewModel : ObservableBase, IShellHost
     /// <inheritdoc />
     public GhClient Gh => _gh;
 
+    /// <inheritdoc />
+    public GitRunner Git => _git;
+
+    private IReadOnlyList<StatusEntry> _changedFiles = Array.Empty<StatusEntry>();
+
+    /// <inheritdoc />
+    public IReadOnlyList<StatusEntry> ChangedFiles => _changedFiles;
+
     private string? _gitHubFullName;
 
     /// <inheritdoc />
@@ -64,12 +77,9 @@ public sealed class MainViewModel : ObservableBase, IShellHost
     private string _status = "Pick a repository folder.";
     private string _branch = "";
     private string _gitHubRepo = "";
-    private string _commitMessage = "";
-    private string _taskName = "";
     private bool _busy;
     private bool _refreshing;
     private string _accountText = "GitHub sign-in not checked";
-    private string _reviewTitle = "";
     private string? _login;
     private ClubRole? _role;
     private readonly GhClient _gh = new(GhClient.CreateRunner());
@@ -79,13 +89,10 @@ public sealed class MainViewModel : ObservableBase, IShellHost
     public string Status { get => _status; private set => Set(ref _status, value); }
     public string Branch { get => _branch; private set => Set(ref _branch, value); }
     public string GitHubRepoName { get => _gitHubRepo; private set => Set(ref _gitHubRepo, value); }
-    public string CommitMessage { get => _commitMessage; set => Set(ref _commitMessage, value); }
-    public string TaskName { get => _taskName; set => Set(ref _taskName, value); }
     public bool IsBusy { get => _busy; private set { if (Set(ref _busy, value)) { OnPropertyChanged(nameof(CanAct)); OnPropertyChanged(nameof(NotBusy)); OnPropertyChanged(nameof(CanPromote)); } } }
     public bool CanAct => _repo != null && !IsBusy;
     public bool NotBusy => !IsBusy;
     public string AccountText { get => _accountText; private set => Set(ref _accountText, value); }
-    public string ReviewTitle { get => _reviewTitle; set => Set(ref _reviewTitle, value); }
 
     /// <summary>The page shown next to the sidebar: 0 Simple flow, 1 Review inbox, 2 Pipeline, 3 Accounts, 4 Club setup, 5 People.</summary>
     public int Page
@@ -115,9 +122,6 @@ public sealed class MainViewModel : ObservableBase, IShellHost
         if (page is >= 0 and <= 5) Page = page;
     }
 
-    /// <summary>Changed files, each with a checkbox for "part of the next save".</summary>
-    public ObservableCollection<ChangeItem> Changes { get; } = new();
-
     /// <summary>Local branches, for the branch switcher.</summary>
     public ObservableCollection<string> Branches { get; } = new();
 
@@ -143,7 +147,7 @@ public sealed class MainViewModel : ObservableBase, IShellHost
         if (!repo.IsRepository())
         {
             _repo = null;
-            Changes.Clear();
+            SetChangedFiles(Array.Empty<StatusEntry>());
             Branches.Clear();
             Status = "Not a git repository.";
             Branch = "";
@@ -183,98 +187,32 @@ public sealed class MainViewModel : ObservableBase, IShellHost
             Branches.Clear();
             foreach (var b in _repo.LocalBranches()) Branches.Add(b);
             SelectedBranch = current;
-            Changes.Clear();
-            foreach (var e in _repo.Status())
-                Changes.Add(new ChangeItem(e.Path, $"{e.Index}{e.WorkTree}", e.IsStaged, OnStageToggled));
+            SetChangedFiles(_repo.Status());
         }
         finally { _refreshing = false; }
-        Status = Changes.Count == 0 ? "Clean: nothing to commit." : $"{Changes.Count} changed file(s).";
+        Status = _changedFiles.Count == 0 ? "Clean: nothing to commit." : $"{_changedFiles.Count} changed file(s).";
         OnPropertyChanged(nameof(CanAct));
         OnPropertyChanged(nameof(CanPromote));
     }
 
-    private void OnStageToggled(ChangeItem item, bool staged)
+    private void SetChangedFiles(IReadOnlyList<StatusEntry> files)
     {
-        if (_refreshing) return;
-        _ = RunAsync(staged ? "Collecting" : "Taking out", repo =>
-        {
-            var actions = new GitActions(_git, repo);
-            if (staged) actions.Stage(item.Path); else actions.Unstage(item.Path);
-            return $"{(staged ? "Collected" : "Took out")} {item.Path}.";
-        });
+        _changedFiles = files;
+        OnPropertyChanged(nameof(ChangedFiles));
+    }
+
+    /// <inheritdoc />
+    public Task<bool> RunProjectJobAsync(string title, Func<GitRepo, string> work)
+    {
+        var repo = _repo;
+        if (repo == null || IsBusy) return Task.FromResult(false);
+        return RunCoreAsync(title, () => work(repo));
     }
 
     private Task SwitchBranchAsync(string branch) => RunAsync("Switching branch", repo =>
     {
         new GitActions(_git, repo).SwitchTo(branch);
         return $"Switched to '{branch}'.";
-    });
-
-    /// <summary>Saves only the checked files as one commit using the typed message.</summary>
-    public async Task CommitCheckedAsync()
-    {
-        var message = CommitMessage.Trim();
-        if (message.Length == 0) { AddLog("Type a message for the commit first."); return; }
-        var saved = false;
-        await RunAsync("Saving the checked files", repo =>
-        {
-            var id = new GitActions(_git, repo).CommitStaged(message);
-            if (id == null) return "No file is checked, so nothing was saved.";
-            saved = true;
-            return $"Saved as {id[..Math.Min(7, id.Length)]}: {message}";
-        });
-        if (saved) CommitMessage = "";
-    }
-
-    /// <summary>Saves every change as one commit using the typed message.</summary>
-    public async Task CommitAllAsync()
-    {
-        var message = CommitMessage.Trim();
-        if (message.Length == 0) { AddLog("Type a message for the commit first."); return; }
-        var saved = false;
-        await RunAsync("Saving the changes", repo =>
-        {
-            var id = new GitActions(_git, repo).CommitAll(message);
-            if (id == null) return "Nothing to save.";
-            saved = true;
-            return $"Saved as {id[..Math.Min(7, id.Length)]}: {message}";
-        });
-        if (saved) CommitMessage = "";
-    }
-
-    /// <summary>Sends the current branch to GitHub. Refuses shared branches (main, staging, ...).</summary>
-    public Task PushAsync() => RunAsync("Sending to GitHub", repo =>
-    {
-        var branch = repo.CurrentBranch();
-        if (branch == null) return "There is no branch to send.";
-        if (TaskRules.IsSharedBranch(branch, repo.BaseBranch()))
-            return $"'{branch}' is a shared branch, so it is not sent directly. Start a task first.";
-        new GitActions(_git, repo).Push(branch);
-        return $"Sent '{branch}' to GitHub.";
-    });
-
-    /// <summary>Creates and switches to a new task branch from the newest shared work.</summary>
-    public async Task StartTaskAsync()
-    {
-        var typed = TaskName;
-        var started = false;
-        await RunAsync("Starting the task", repo =>
-        {
-            var actions = new GitActions(_git, repo);
-            actions.Fetch(out _); // offline is fine: it then starts from what the computer knows
-            var branch = actions.StartTask(typed, repo.BaseBranch(), DateTime.Now);
-            started = true;
-            return $"Started task branch '{branch}'.";
-        });
-        if (started) TaskName = "";
-    }
-
-    /// <summary>Fetches from GitHub and brings the newest shared work into the current branch.</summary>
-    public Task GetLatestAsync() => RunAsync("Getting the latest", repo =>
-    {
-        var actions = new GitActions(_git, repo);
-        if (!actions.Fetch(out var why)) return "Could not reach GitHub: " + why;
-        return actions.GetLatest(repo.BaseBranch()).Message;
     });
 
     /// <summary>Asks GitHub CLI who is signed in and, for a club project, what role that person has.</summary>
@@ -319,26 +257,6 @@ public sealed class MainViewModel : ObservableBase, IShellHost
 
     /// <summary>True for Leads (and admins) with a project open; Promote re-checks this against GitHub.</summary>
     public bool CanPromote => _role is { } r && RolePolicy.CanPromote(r) && CanAct;
-
-    /// <summary>Sends the task branch to GitHub and opens a review request into the base branch (once).</summary>
-    public Task SendForReviewAsync() => RunAsync("Sending for review", repo =>
-    {
-        var branch = repo.CurrentBranch();
-        if (branch == null) return "There is no branch to send.";
-        var baseBranch = repo.BaseBranch();
-        if (TaskRules.IsSharedBranch(branch, baseBranch))
-            return $"'{branch}' is a shared branch. Start a task first, then send that for review.";
-        var name = repo.GitHubRepo();
-        if (name == null) return "This project has no GitHub origin.";
-
-        new GitActions(_git, repo).Push(branch);
-        var existing = _gh.FindOpenPullRequest(name, branch);
-        if (existing != null) return $"Sent '{branch}'. Review request #{existing.Number} already exists: {existing.Url}";
-
-        var title = string.IsNullOrWhiteSpace(_reviewTitle) ? branch : _reviewTitle.Trim();
-        var url = _gh.CreatePullRequest(name, branch, baseBranch, title, "Sent from GitDock.");
-        return $"Sent '{branch}' for review into '{baseBranch}'. {url}".Trim();
-    });
 
     private Task RunAsync(string what, Func<GitRepo, string> work)
     {

@@ -1,0 +1,53 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:GitDock.App.Pages.Flow"
+             xmlns:items="using:GitDock.App.ViewModels"
+             x:Class="GitDock.App.Pages.Flow.FlowView"
+             x:DataType="vm:FlowViewModel">
+  <DockPanel>
+    <TextBlock DockPanel.Dock="Top" Classes="pageTitle" Text="Simple flow" Margin="0,0,0,12" />
+    <Border DockPanel.Dock="Top" Classes="card" Margin="0,0,0,8">
+      <StackPanel Orientation="Horizontal" Spacing="8">
+        <TextBox Width="320" Text="{Binding TaskName}" PlaceholderText="Name a new task (optional)"
+                 ToolTip.Tip="A short name for the new task branch. Leave it empty to get a dated name." />
+        <Button Classes="primary" Content="Start a task" Command="{Binding StartTaskCommand}"
+                ToolTip.Tip="Creates a new task branch from the newest shared work and switches to it. Needs a project." />
+        <Button Content="Get latest" Command="{Binding GetLatestCommand}"
+                ToolTip.Tip="Fetches from GitHub and brings the newest shared work into the current branch. Needs a project." />
+      </StackPanel>
+    </Border>
+    <Border DockPanel.Dock="Bottom" Classes="card" Margin="0,8,0,0">
+      <StackPanel Spacing="8">
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <TextBox Width="340" Text="{Binding CommitMessage}" PlaceholderText="Describe what you changed"
+                   ToolTip.Tip="The message that goes with the save." />
+          <Button Classes="primary" Content="Save all changes" Command="{Binding CommitAllCommand}"
+                  ToolTip.Tip="Saves every changed file as one commit with the message. Needs a message." />
+          <Button Content="Save checked" Command="{Binding CommitCheckedCommand}"
+                  ToolTip.Tip="Saves only the ticked files as one commit with the message. Needs a message." />
+          <Button Content="Send to GitHub" Command="{Binding PushCommand}"
+                  ToolTip.Tip="Sends the current task branch to GitHub. Shared branches (main, staging) are refused." />
+        </StackPanel>
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <TextBox Width="260" Text="{Binding ReviewTitle}" PlaceholderText="Title for the review request"
+                   ToolTip.Tip="Optional. Empty uses the branch name." />
+          <Button Content="Send for review" Command="{Binding SendForReviewCommand}"
+                  ToolTip.Tip="Sends the task branch to GitHub and opens a review request (once). Shared branches are refused." />
+        </StackPanel>
+      </StackPanel>
+    </Border>
+    <ListBox ItemsSource="{Binding Changes}">
+      <ListBox.ItemTemplate>
+        <DataTemplate x:DataType="items:ChangeItem">
+          <CheckBox IsChecked="{Binding IsStaged}">
+            <TextBlock>
+              <Run Text="{Binding Code}" FontFamily="Consolas" />
+              <Run Text="  " />
+              <Run Text="{Binding Path}" />
+            </TextBlock>
+          </CheckBox>
+        </DataTemplate>
+      </ListBox.ItemTemplate>
+    </ListBox>
+  </DockPanel>
+</UserControl>

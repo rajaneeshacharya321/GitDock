@@ -28,33 +28,5 @@ public partial class MainWindow : Window
         NavAccountsButton.Click += (_, _) => (DataContext as MainViewModel)?.ShowPage(3);
         NavClubButton.Click += (_, _) => (DataContext as MainViewModel)?.ShowPage(4);
         NavPeopleButton.Click += (_, _) => (DataContext as MainViewModel)?.ShowPage(5);
-        CommitButton.Click += async (_, _) =>
-        {
-            if (DataContext is MainViewModel vm) await vm.CommitAllAsync();
-        };
-        CommitCheckedButton.Click += async (_, _) =>
-        {
-            if (DataContext is MainViewModel vm) await vm.CommitCheckedAsync();
-        };
-        ReviewButton.Click += async (_, _) =>
-        {
-            if (DataContext is MainViewModel vm) await vm.SendForReviewAsync();
-        };
-        PushButton.Click += async (_, _) =>
-        {
-            if (DataContext is MainViewModel vm) await vm.PushAsync();
-        };
-        TaskButton.Click += async (_, _) =>
-        {
-            if (DataContext is MainViewModel vm) await vm.StartTaskAsync();
-        };
-        LatestButton.Click += async (_, _) =>
-        {
-            if (DataContext is MainViewModel vm) await vm.GetLatestAsync();
-        };
     }
-
-    /// <summary>Small Yes/No box; returns true only when the person picks Yes.</summary>
-    private Task<bool> ConfirmAsync(string title, string message, string yesText = "Yes, approve")
-        => Dialogs.ConfirmAsync(title, message, yesText);
 }
