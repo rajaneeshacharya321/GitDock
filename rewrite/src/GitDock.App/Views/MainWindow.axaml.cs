@@ -73,34 +73,9 @@ public partial class MainWindow : Window
         {
             if (DataContext is MainViewModel vm) await vm.SendForReviewAsync();
         };
-        PrListButton.Click += async (_, _) =>
-        {
-            if (DataContext is MainViewModel vm) await vm.LoadPullRequestsAsync();
-        };
-        ApproveButton.Click += async (_, _) =>
-        {
-            if (DataContext is not MainViewModel vm) return;
-            var what = vm.SelectedPullRequest?.Display ?? "this review request";
-            if (await ConfirmAsync("Approve?", $"Approve {what}?\n\nThis tells the team the work is ready to be merged."))
-                await vm.ApproveAsync();
-        };
-        RequestChangesButton.Click += async (_, _) =>
-        {
-            if (DataContext is MainViewModel vm) await vm.RequestChangesAsync();
-        };
         PushButton.Click += async (_, _) =>
         {
             if (DataContext is MainViewModel vm) await vm.PushAsync();
-        };
-        CommentButton.Click += async (_, _) =>
-        {
-            if (DataContext is MainViewModel vm) await vm.CommentAsync();
-        };
-        ReadChangesButton.Click += async (_, _) =>
-        {
-            if (DataContext is not MainViewModel vm) return;
-            var title = vm.SelectedPullRequest?.Display ?? "Changes";
-            if (await vm.ReadChangesAsync()) ShowText(title, vm.DiffText);
         };
         TaskButton.Click += async (_, _) =>
         {
@@ -111,9 +86,6 @@ public partial class MainWindow : Window
             if (DataContext is MainViewModel vm) await vm.GetLatestAsync();
         };
     }
-
-    /// <summary>Shows plain text (such as a diff) in a separate, read-only window.</summary>
-    private void ShowText(string title, string text) => Dialogs.ShowText(title, text);
 
     /// <summary>Small Yes/No box; returns true only when the person picks Yes.</summary>
     private Task<bool> ConfirmAsync(string title, string message, string yesText = "Yes, approve")

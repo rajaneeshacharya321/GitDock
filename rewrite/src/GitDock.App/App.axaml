@@ -2,9 +2,13 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:accounts="using:GitDock.App.Pages.Accounts"
              xmlns:pipeline="using:GitDock.App.Pages.Pipeline"
+             xmlns:inbox="using:GitDock.App.Pages.Inbox"
              x:Class="GitDock.App.App"
              RequestedThemeVariant="Dark">
   <Application.DataTemplates>
+    <DataTemplate DataType="inbox:InboxViewModel">
+      <inbox:InboxView />
+    </DataTemplate>
     <DataTemplate DataType="pipeline:PipelineViewModel">
       <pipeline:PipelineView />
     </DataTemplate>

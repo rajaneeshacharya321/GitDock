@@ -1,0 +1,52 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:GitDock.App.Pages.Inbox"
+             xmlns:items="using:GitDock.App.ViewModels"
+             x:Class="GitDock.App.Pages.Inbox.InboxView"
+             x:DataType="vm:InboxViewModel">
+  <ScrollViewer>
+    <StackPanel Spacing="4" HorizontalAlignment="Stretch">
+      <TextBlock Classes="pageTitle" Text="Review inbox" Margin="0,0,0,12" />
+      <Border Classes="card">
+        <StackPanel Spacing="8">
+          <TextBlock Classes="cardTitle" Text="Requests waiting for review" />
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Classes="primary" Content="Show open review requests"
+                    Command="{Binding ShowRequestsCommand}"
+                    ToolTip.Tip="Lists the open review requests (pull requests) of this project on GitHub. Changes nothing. Needs a project with a GitHub origin." />
+            <Button Content="Read the changes"
+                    Command="{Binding ReadChangesCommand}"
+                    ToolTip.Tip="Shows what the picked request changes, in a separate window. Changes nothing." />
+          </StackPanel>
+          <ListBox MaxHeight="300" ItemsSource="{Binding PullRequests}" SelectedItem="{Binding SelectedPullRequest}">
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="items:PullRequestItem">
+                <TextBlock Text="{Binding Display}" TextWrapping="Wrap" />
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+        </StackPanel>
+      </Border>
+      <Border Classes="card" MaxWidth="640" HorizontalAlignment="Left">
+        <StackPanel Spacing="8">
+          <TextBlock Classes="cardTitle" Text="Your answer" />
+          <TextBlock Classes="muted" TextWrapping="Wrap"
+                     Text="Pick a request above. Approving needs the Developer role or higher, and you cannot approve your own work. Asking for changes needs a note. GitHub has the last word on what counts." />
+          <TextBox Text="{Binding ReviewNote}" PlaceholderText="Note (needed to request changes or comment)"
+                   AcceptsReturn="True" TextWrapping="Wrap" Height="80" />
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Classes="primary" Content="Approve"
+                    Command="{Binding ApproveCommand}"
+                    ToolTip.Tip="Tells the team this work is ready to be merged. Asks first. Needs the Developer role or higher and a checked sign-in." />
+            <Button Content="Request changes"
+                    Command="{Binding RequestChangesCommand}"
+                    ToolTip.Tip="Sends your note back to the author and asks for changes. Needs a note, the Developer role or higher and a checked sign-in." />
+            <Button Content="Comment"
+                    Command="{Binding CommentCommand}"
+                    ToolTip.Tip="Adds your note as a plain comment. No club role needed, but you must be signed in (check on the Accounts page)." />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

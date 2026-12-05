@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using GitDock.App.Pages.Accounts;
+using GitDock.App.Pages.Inbox;
 using GitDock.App.Pages.Pipeline;
 using GitDock.App.Services;
 using GitDock.App.Shell;
@@ -12,9 +13,13 @@ public sealed class MainViewModel : ObservableBase, IShellHost
     public MainViewModel()
     {
         Pages = new PageRegistry()
+            .Register(new PageDefinition("inbox", "Review inbox", "TEAM", true, true, () => new InboxViewModel(this)))
             .Register(new PageDefinition("pipeline", "Pipeline", "TEAM", true, true, () => new PipelineViewModel(this)))
             .Register(new PageDefinition("accounts", "Accounts", "ACCOUNTS", false, false, () => new AccountsViewModel(this)));
     }
+
+    /// <summary>The Review inbox page view-model, built on first use.</summary>
+    public PageViewModel InboxPage => Pages.Open("inbox");
 
     /// <summary>The Pipeline page view-model, built on first use.</summary>
     public PageViewModel PipelinePage => Pages.Open("pipeline");
@@ -55,10 +60,8 @@ public sealed class MainViewModel : ObservableBase, IShellHost
     private bool _refreshing;
     private string _accountText = "GitHub sign-in not checked";
     private string _reviewTitle = "";
-    private string _reviewNote = "";
     private string? _login;
     private ClubRole? _role;
-    private PullRequestItem? _selectedPr;
     private readonly GhClient _gh = new(GhClient.CreateRunner());
     private string? _selectedBranch;
     private int _page;
@@ -68,7 +71,7 @@ public sealed class MainViewModel : ObservableBase, IShellHost
     public string GitHubRepoName { get => _gitHubRepo; private set => Set(ref _gitHubRepo, value); }
     public string CommitMessage { get => _commitMessage; set => Set(ref _commitMessage, value); }
     public string TaskName { get => _taskName; set => Set(ref _taskName, value); }
-    public bool IsBusy { get => _busy; private set { if (Set(ref _busy, value)) { OnPropertyChanged(nameof(CanAct)); OnPropertyChanged(nameof(NotBusy)); OnPropertyChanged(nameof(CanReview)); OnPropertyChanged(nameof(CanComment)); OnPropertyChanged(nameof(CanRead)); OnPropertyChanged(nameof(CanPromote)); OnPropertyChanged(nameof(CanManage)); OnPropertyChanged(nameof(CanRemovePerson)); } } }
+    public bool IsBusy { get => _busy; private set { if (Set(ref _busy, value)) { OnPropertyChanged(nameof(CanAct)); OnPropertyChanged(nameof(NotBusy)); OnPropertyChanged(nameof(CanPromote)); OnPropertyChanged(nameof(CanManage)); OnPropertyChanged(nameof(CanRemovePerson)); } } }
     public bool CanAct => _repo != null && !IsBusy;
     public bool NotBusy => !IsBusy;
     public string AccountText { get => _accountText; private set => Set(ref _accountText, value); }
@@ -101,9 +104,6 @@ public sealed class MainViewModel : ObservableBase, IShellHost
     {
         if (page is >= 0 and <= 5) Page = page;
     }
-
-    /// <summary>Open review requests of the GitHub project, one line each.</summary>
-    public ObservableCollection<PullRequestItem> PullRequests { get; } = new();
 
     /// <summary>Changed files, each with a checkbox for "part of the next save".</summary>
     public ObservableCollection<ChangeItem> Changes { get; } = new();
@@ -295,8 +295,6 @@ public sealed class MainViewModel : ObservableBase, IShellHost
         _login = login;
         _role = role;
         AccountText = role is null ? text : $"{text} ({role})";
-        OnPropertyChanged(nameof(CanReview));
-        OnPropertyChanged(nameof(CanComment));
         OnPropertyChanged(nameof(CanPromote));
         OnPropertyChanged(nameof(CanManage));
         OnPropertyChanged(nameof(CanRemovePerson));
@@ -308,14 +306,10 @@ public sealed class MainViewModel : ObservableBase, IShellHost
         _login = null;
         _role = null;
         AccountText = "GitHub sign-in not checked";
-        PullRequests.Clear();
-        SelectedPullRequest = null;
         People.Clear();
         SelectedPerson = null;
         ClubReport.Clear();
         foreach (var page in Pages.OpenPages) page.OnSessionReset();
-        OnPropertyChanged(nameof(CanReview));
-        OnPropertyChanged(nameof(CanComment));
         OnPropertyChanged(nameof(CanPromote));
         OnPropertyChanged(nameof(CanManage));
         OnPropertyChanged(nameof(CanRemovePerson));
@@ -324,96 +318,8 @@ public sealed class MainViewModel : ObservableBase, IShellHost
     /// <summary>Runs slow work as one job (see <see cref="IShellHost.RunJobAsync"/>).</summary>
     public Task<bool> RunJobAsync(string title, Func<string> work) => RunCoreAsync(title, work);
 
-    /// <summary>True when the signed-in person's club role allows approving other people's work.</summary>
-    public bool CanReview => _role is { } r && RolePolicy.CanApproveWork(r) && SelectedPullRequest != null && !IsBusy;
-
-    /// <summary>True when someone is signed in and a review request is picked (commenting needs no club role).</summary>
-    public bool CanComment => _login != null && SelectedPullRequest != null && !IsBusy;
-
-    /// <summary>True when a review request is picked (reading its changes needs no role).</summary>
-    public bool CanRead => SelectedPullRequest != null && !IsBusy;
-
     /// <summary>True for Leads (and admins) with a project open; Promote re-checks this against GitHub.</summary>
     public bool CanPromote => _role is { } r && RolePolicy.CanPromote(r) && CanAct;
-
-    /// <summary>The review request picked in the list.</summary>
-    public PullRequestItem? SelectedPullRequest
-    {
-        get => _selectedPr;
-        set { if (Set(ref _selectedPr, value)) { OnPropertyChanged(nameof(CanReview)); OnPropertyChanged(nameof(CanComment)); OnPropertyChanged(nameof(CanRead)); } }
-    }
-
-    public string ReviewNote { get => _reviewNote; set => Set(ref _reviewNote, value); }
-
-    /// <summary>Approves the picked review request (Developers and above; GitHub still has the last word).</summary>
-    public async Task ApproveAsync()
-    {
-        var pr = SelectedPullRequest;
-        if (pr == null) return;
-        if (_role is not { } r || !RolePolicy.CanApproveWork(r)) { AddLog("Your club role does not allow approving work."); return; }
-        if (string.Equals(pr.Info.Author, _login, StringComparison.OrdinalIgnoreCase))
-        { AddLog("You cannot approve your own work. Ask someone else to review it."); return; }
-        await RunAsync("Approving", repo =>
-        {
-            _gh.ApprovePullRequest(repo.GitHubRepo()!, pr.Info.Number);
-            return $"Approved #{pr.Info.Number}.";
-        });
-    }
-
-    /// <summary>Asks for changes on the picked review request; the note says what to change.</summary>
-    public async Task RequestChangesAsync()
-    {
-        var pr = SelectedPullRequest;
-        if (pr == null) return;
-        if (_role is not { } r || !RolePolicy.CanApproveWork(r)) { AddLog("Your club role does not allow reviewing work."); return; }
-        var note = ReviewNote.Trim();
-        if (note.Length == 0) { AddLog("Write a note saying what should change first."); return; }
-        var sent = false;
-        await RunAsync("Asking for changes", repo =>
-        {
-            _gh.RequestChanges(repo.GitHubRepo()!, pr.Info.Number, note);
-            sent = true;
-            return $"Asked for changes on #{pr.Info.Number}.";
-        });
-        if (sent) ReviewNote = "";
-    }
-
-    /// <summary>Reads the changes of the picked review request into <see cref="DiffText"/>; false when it failed.</summary>
-    public async Task<bool> ReadChangesAsync()
-    {
-        var pr = SelectedPullRequest;
-        if (pr == null) return false;
-        string? text = null;
-        await RunAsync("Reading the changes", repo =>
-        {
-            text = _gh.GetPullRequestDiff(repo.GitHubRepo()!, pr.Info.Number);
-            return $"Read the changes of #{pr.Info.Number}.";
-        });
-        if (text == null) return false;
-        DiffText = text.Length == 0 ? "(No changes to show.)" : text;
-        return true;
-    }
-
-    /// <summary>The changes last read with <see cref="ReadChangesAsync"/>, as plain diff text.</summary>
-    public string DiffText { get; private set; } = "";
-
-    /// <summary>Adds a plain comment to the picked review request; anyone signed in may comment.</summary>
-    public async Task CommentAsync()
-    {
-        var pr = SelectedPullRequest;
-        if (pr == null) return;
-        if (_login == null) { AddLog("Check the GitHub sign-in first."); return; }
-        var note = ReviewNote.Trim();
-        if (note.Length == 0) { AddLog("Write a comment first."); return; }
-        var sent = false;
-        await RunAsync("Sending the comment", repo =>
-        {
-            _gh.CommentOnPullRequest(repo.GitHubRepo()!, pr.Info.Number, note);
-            sent = true;
-            return $"Commented on #{pr.Info.Number}.";
-        });
-        if (sent) ReviewNote = "";
-    }
 
     // ---- Club setup ----
     private bool _protectMain = true, _protectStaging = true, _blockForce = true, _enforceAdmins, _useCodeOwners = true;
@@ -565,21 +471,6 @@ public sealed class MainViewModel : ObservableBase, IShellHost
             return $"Removed {person.Info.Login} from {org}.";
         });
         if (done) await LoadPeopleAsync();
-    }
-
-    /// <summary>Lists the open review requests of the GitHub project.</summary>
-    public async Task LoadPullRequestsAsync()
-    {
-        IReadOnlyList<PullRequestInfo> found = Array.Empty<PullRequestInfo>();
-        await RunAsync("Listing review requests", repo =>
-        {
-            var name = repo.GitHubRepo();
-            if (name == null) return "This project has no GitHub origin.";
-            found = _gh.ListPullRequests(name);
-            return $"{found.Count} open review request(s).";
-        });
-        PullRequests.Clear();
-        foreach (var p in found) PullRequests.Add(new PullRequestItem(p));
     }
 
     /// <summary>Sends the task branch to GitHub and opens a review request into the base branch (once).</summary>
