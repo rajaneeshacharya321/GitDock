@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using GitDock.App.Pages.Accounts;
+using GitDock.App.Pages.Pipeline;
 using GitDock.App.Services;
 using GitDock.App.Shell;
 using GitDock.Core;
@@ -11,8 +12,12 @@ public sealed class MainViewModel : ObservableBase, IShellHost
     public MainViewModel()
     {
         Pages = new PageRegistry()
+            .Register(new PageDefinition("pipeline", "Pipeline", "TEAM", true, true, () => new PipelineViewModel(this)))
             .Register(new PageDefinition("accounts", "Accounts", "ACCOUNTS", false, false, () => new AccountsViewModel(this)));
     }
+
+    /// <summary>The Pipeline page view-model, built on first use.</summary>
+    public PageViewModel PipelinePage => Pages.Open("pipeline");
 
     /// <summary>The pages that already live on the new shell (the others are still in this class).</summary>
     public PageRegistry Pages { get; }
@@ -25,6 +30,17 @@ public sealed class MainViewModel : ObservableBase, IShellHost
 
     /// <inheritdoc />
     public GhClient Gh => _gh;
+
+    private string? _gitHubFullName;
+
+    /// <inheritdoc />
+    public string? GitHubRepoFullName => _gitHubFullName;
+
+    /// <inheritdoc />
+    public string? Login => _login;
+
+    /// <inheritdoc />
+    public ClubRole? Role => _role;
 
     private readonly GitRunner _git = new();
     private readonly LastFolderStore _lastFolder = LastFolderStore.Default();
@@ -122,6 +138,8 @@ public sealed class MainViewModel : ObservableBase, IShellHost
             Status = "Not a git repository.";
             Branch = "";
             GitHubRepoName = "";
+            _gitHubFullName = null;
+            OnPropertyChanged(nameof(GitHubRepoFullName));
             OnPropertyChanged(nameof(CanAct));
             OnPropertyChanged(nameof(CanPromote));
             OnPropertyChanged(nameof(CanManage));
@@ -151,7 +169,9 @@ public sealed class MainViewModel : ObservableBase, IShellHost
         {
             var current = _repo.CurrentBranch();
             Branch = current ?? "(no branch)";
-            GitHubRepoName = _repo.GitHubRepo() ?? "No GitHub origin";
+            _gitHubFullName = _repo.GitHubRepo();
+            GitHubRepoName = _gitHubFullName ?? "No GitHub origin";
+            OnPropertyChanged(nameof(GitHubRepoFullName));
             Branches.Clear();
             foreach (var b in _repo.LocalBranches()) Branches.Add(b);
             SelectedBranch = current;
@@ -293,7 +313,7 @@ public sealed class MainViewModel : ObservableBase, IShellHost
         People.Clear();
         SelectedPerson = null;
         ClubReport.Clear();
-        Stages.Clear();
+        foreach (var page in Pages.OpenPages) page.OnSessionReset();
         OnPropertyChanged(nameof(CanReview));
         OnPropertyChanged(nameof(CanComment));
         OnPropertyChanged(nameof(CanPromote));
@@ -395,51 +415,6 @@ public sealed class MainViewModel : ObservableBase, IShellHost
         if (sent) ReviewNote = "";
     }
 
-    /// <summary>
-    /// Opens a release request from staging into the main branch (Leads only; GitHub and
-    /// <see cref="Pipeline.Promote"/> check that). <paramref name="confirm"/> is asked, from the work thread,
-    /// with the main branch's name and must answer true before anything is opened.
-    /// </summary>
-    public async Task PromoteAsync(Func<string, bool> confirm)
-    {
-        if (_login == null) { AddLog("Check the GitHub sign-in first."); return; }
-        var login = _login;
-        await RunAsync("Opening the release request", repo =>
-        {
-            var name = repo.GitHubRepo()!;
-            var result = new Pipeline(_gh).Promote(name, login, DateTime.Now, confirm);
-            return result.Outcome switch
-            {
-                PromoteOutcome.Opened => $"Opened a release request from staging. {result.Url}".Trim(),
-                PromoteOutcome.AlreadyOpen => $"A release request is already open: {result.Url}",
-                _ => "Cancelled. Nothing was opened.",
-            };
-        });
-    }
-
-    /// <summary>
-    /// Opens a request that reverses the newest release (Leads only; GitHub and <see cref="Pipeline.UndoRelease"/>
-    /// check that). <paramref name="confirm"/> is asked, from the work thread, with the release and the main
-    /// branch's name and must answer true before anything is opened.
-    /// </summary>
-    public async Task UndoReleaseAsync(Func<MergedPullRequest, string, bool> confirm)
-    {
-        if (_login == null) { AddLog("Check the GitHub sign-in first."); return; }
-        var login = _login;
-        await RunAsync("Opening the undo request", repo =>
-        {
-            var name = repo.GitHubRepo()!;
-            var result = new Pipeline(_gh).UndoRelease(name, login, confirm);
-            return result.Outcome switch
-            {
-                UndoOutcome.Opened => $"Opened an undo request. {result.Url}".Trim()
-                    + " Staging still holds the undone changes: fix them or take them off staging before the next promote, or they will go live again.",
-                UndoOutcome.AlreadyOpen => $"An undo request is already open: {result.Url}",
-                _ => "Cancelled. Nothing was opened.",
-            };
-        });
-    }
-
     // ---- Club setup ----
     private bool _protectMain = true, _protectStaging = true, _blockForce = true, _enforceAdmins, _useCodeOwners = true;
 
@@ -482,26 +457,6 @@ public sealed class MainViewModel : ObservableBase, IShellHost
         if (lines == null) return;
         ClubReport.Clear();
         foreach (var l in lines) ClubReport.Add(new RuleLineItem(l));
-    }
-
-    /// <summary>The five stages of the pipeline board (empty until <see cref="LoadPipelineAsync"/> ran).</summary>
-    public ObservableCollection<StageItem> Stages { get; } = new();
-
-    /// <summary>Reads the pipeline board (Working, In review, Staging, Testing, Production) of the GitHub project.</summary>
-    public async Task LoadPipelineAsync()
-    {
-        PipelineBoard? board = null;
-        await RunAsync("Reading the pipeline", repo =>
-        {
-            var name = repo.GitHubRepo();
-            if (name == null) return "This project has no GitHub origin.";
-            board = new Pipeline(_gh).Read(name);
-            return $"Read the pipeline of {name}.";
-        });
-        if (board == null) return;
-        Stages.Clear();
-        foreach (var s in board.Stages) Stages.Add(new StageItem(s));
-        foreach (var note in board.Notes) AddLog(note);
     }
 
     // ---- People ----

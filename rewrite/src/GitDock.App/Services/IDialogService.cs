@@ -8,6 +8,8 @@ public interface IDialogService
 
     /// <summary>Shows plain text (such as a diff) in a separate read-only window.</summary>
     void ShowText(string title, string text);
+    /// <summary>Asks a Yes/No question from a job's work thread and waits for the answer.</summary>
+    bool ConfirmFromBackground(string title, string message, string yesText = "Yes");
 }
 
 /// <summary>Used until a window supplies the real service: every question is answered No.</summary>
@@ -15,4 +17,5 @@ public sealed class DenyDialogService : IDialogService
 {
     public Task<bool> ConfirmAsync(string title, string message, string yesText = "Yes") => Task.FromResult(false);
     public void ShowText(string title, string text) { }
+    public bool ConfirmFromBackground(string title, string message, string yesText = "Yes") => false;
 }

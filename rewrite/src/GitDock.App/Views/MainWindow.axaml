@@ -97,38 +97,8 @@
         </ListBox>
       </DockPanel>
 
-      <!-- Pipeline -->
-      <StackPanel IsVisible="{Binding IsPipelinePage}" Spacing="8" MaxWidth="1100" HorizontalAlignment="Left">
-        <TextBlock Text="Pipeline" FontWeight="SemiBold" />
-        <Button Name="PipelineButton" Content="Read the pipeline" IsEnabled="{Binding CanAct}" />
-        <ItemsControl ItemsSource="{Binding Stages}">
-          <ItemsControl.ItemsPanel>
-            <ItemsPanelTemplate>
-              <WrapPanel />
-            </ItemsPanelTemplate>
-          </ItemsControl.ItemsPanel>
-          <ItemsControl.ItemTemplate>
-            <DataTemplate x:DataType="vm:StageItem">
-              <Border Width="200" Margin="0,0,8,8" Padding="12" BorderThickness="1"
-                      BorderBrush="Gray" CornerRadius="6">
-                <StackPanel Spacing="4">
-                  <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
-                  <TextBlock Text="{Binding Big}" FontSize="26" Foreground="{Binding Brush}" />
-                  <TextBlock Text="{Binding Sub}" Opacity="0.7" TextWrapping="Wrap" />
-                </StackPanel>
-              </Border>
-            </DataTemplate>
-          </ItemsControl.ItemTemplate>
-        </ItemsControl>
-        <TextBlock Text="Production" FontWeight="SemiBold" Margin="0,8,0,0" />
-        <TextBlock TextWrapping="Wrap" Opacity="0.7"
-                   Text="Promote opens a release request from staging into the main branch. Nothing is merged until it is approved. Only Leads can use it." />
-        <Button Name="PromoteButton" Content="Promote staging to production" IsEnabled="{Binding CanPromote}" />
-        <TextBlock Text="Undo release" FontWeight="SemiBold" Margin="0,8,0,0" />
-        <TextBlock TextWrapping="Wrap" Opacity="0.7"
-                   Text="Opens a request that reverses the newest release. Nothing is deleted, and it still needs approval. Only Leads can use it." />
-        <Button Name="UndoReleaseButton" Content="Undo the newest release" IsEnabled="{Binding CanPromote}" />
-      </StackPanel>
+      <!-- Pipeline (on the new shell: Pages/Pipeline) -->
+      <ContentControl IsVisible="{Binding IsPipelinePage}" Content="{Binding PipelinePage}" />
 
       <!-- Club setup -->
       <DockPanel IsVisible="{Binding IsClubPage}">

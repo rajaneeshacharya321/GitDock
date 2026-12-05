@@ -44,6 +44,11 @@ public sealed class WindowDialogService : IDialogService
         return await dialog.ShowDialog<bool>(_owner);
     }
 
+    public bool ConfirmFromBackground(string title, string message, string yesText = "Yes")
+        => Avalonia.Threading.Dispatcher.UIThread
+            .InvokeAsync(() => ConfirmAsync(title, message, yesText))
+            .GetAwaiter().GetResult();
+
     public void ShowText(string title, string text)
     {
         var box = new TextBox

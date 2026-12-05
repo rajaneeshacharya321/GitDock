@@ -11,6 +11,15 @@ public interface IShellHost : INotifyPropertyChanged
     IDialogService Dialogs { get; }
     bool IsBusy { get; }
 
+    /// <summary>"owner/repo" of the open project's GitHub origin; null when no project is open or it has no origin.</summary>
+    string? GitHubRepoFullName { get; }
+
+    /// <summary>GitHub user name of the signed-in person; null until the sign-in was checked.</summary>
+    string? Login { get; }
+
+    /// <summary>The signed-in person's club role in the open project's organization; null when unknown.</summary>
+    ClubRole? Role { get; }
+
     /// <summary>Plain-words sign-in line, for example "Signed in as x (Developer)".</summary>
     string AccountText { get; }
 

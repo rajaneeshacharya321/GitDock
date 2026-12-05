@@ -10,4 +10,7 @@ public abstract class PageViewModel : ObservableObject
 
     /// <summary>Called each time the page is shown (read-only refresh work goes here).</summary>
     public virtual Task OnShownAsync() => Task.CompletedTask;
+
+    /// <summary>Called after an account switch: drop everything that was read as the previous account.</summary>
+    public virtual void OnSessionReset() { }
 }

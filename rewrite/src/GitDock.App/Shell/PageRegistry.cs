@@ -22,6 +22,9 @@ public sealed class PageRegistry
 
     public PageDefinition? Find(string id) => _definitions.FirstOrDefault(d => d.Id == id);
 
+    /// <summary>The pages that were already built (opened at least once).</summary>
+    public IEnumerable<PageViewModel> OpenPages => _open.Values;
+
     /// <summary>Returns the page, building it on first use. Throws for an unknown id.</summary>
     public PageViewModel Open(string id)
     {

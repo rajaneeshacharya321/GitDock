@@ -61,10 +61,6 @@ public partial class MainWindow : Window
                     "Yes, apply them"))
                 await vm.ApplyRulesAsync();
         };
-        PipelineButton.Click += async (_, _) =>
-        {
-            if (DataContext is MainViewModel vm) await vm.LoadPipelineAsync();
-        };
         CommitButton.Click += async (_, _) =>
         {
             if (DataContext is MainViewModel vm) await vm.CommitAllAsync();
@@ -99,24 +95,6 @@ public partial class MainWindow : Window
         CommentButton.Click += async (_, _) =>
         {
             if (DataContext is MainViewModel vm) await vm.CommentAsync();
-        };
-        PromoteButton.Click += async (_, _) =>
-        {
-            if (DataContext is not MainViewModel vm) return;
-            await vm.PromoteAsync(def => Avalonia.Threading.Dispatcher.UIThread
-                .InvokeAsync(() => ConfirmAsync("Promote to production?",
-                    $"Open a release request from staging into {def}?\n\nNothing is merged yet: it still needs approval.",
-                    "Yes, open it"))
-                .GetAwaiter().GetResult());
-        };
-        UndoReleaseButton.Click += async (_, _) =>
-        {
-            if (DataContext is not MainViewModel vm) return;
-            await vm.UndoReleaseAsync((release, def) => Avalonia.Threading.Dispatcher.UIThread
-                .InvokeAsync(() => ConfirmAsync("Undo the newest release?",
-                    $"Undo the newest release (#{release.Number}, {release.Title})?\n\nThis opens a request that reverses that release on {def}. Nothing is deleted. It still needs the approvals your club rules ask for before it goes live.",
-                    "Yes, open it"))
-                .GetAwaiter().GetResult());
         };
         ReadChangesButton.Click += async (_, _) =>
         {

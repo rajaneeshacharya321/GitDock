@@ -1,0 +1,54 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:GitDock.App.Pages.Pipeline"
+             xmlns:items="using:GitDock.App.ViewModels"
+             x:Class="GitDock.App.Pages.Pipeline.PipelineView"
+             x:DataType="vm:PipelineViewModel">
+  <ScrollViewer>
+    <StackPanel Spacing="4" HorizontalAlignment="Stretch">
+      <TextBlock Classes="pageTitle" Text="Pipeline" Margin="0,0,0,12" />
+      <Border Classes="card">
+        <StackPanel Spacing="8">
+          <TextBlock Classes="cardTitle" Text="Where the work stands" />
+          <Button Classes="primary" HorizontalAlignment="Left" Content="Read the pipeline"
+                  Command="{Binding ReadPipelineCommand}"
+                  ToolTip.Tip="Reads GitHub: tasks being worked on, requests waiting for review, staging, the newest test run and production. Changes nothing. Needs a project with a GitHub origin." />
+          <ItemsControl ItemsSource="{Binding Stages}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <WrapPanel />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="items:StageItem">
+                <Border Classes="card" Width="200" Margin="0,0,8,8">
+                  <StackPanel Spacing="4">
+                    <TextBlock Classes="cardTitle" Text="{Binding Name}" />
+                    <TextBlock Text="{Binding Big}" FontSize="26" Foreground="{Binding Brush}" />
+                    <TextBlock Classes="muted" Text="{Binding Sub}" TextWrapping="Wrap" />
+                  </StackPanel>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </Border>
+      <Border Classes="card" MaxWidth="640" HorizontalAlignment="Left">
+        <StackPanel Spacing="8">
+          <TextBlock Classes="cardTitle" Text="Production" />
+          <TextBlock Classes="muted" TextWrapping="Wrap"
+                     Text="Promote opens a release request from staging into the main branch. Nothing is merged until it is approved. Only Leads can use it." />
+          <Button HorizontalAlignment="Left" Content="Promote staging to production"
+                  Command="{Binding PromoteCommand}"
+                  ToolTip.Tip="Opens a release request from staging into the main branch (a pull request). Nothing is merged. Needs the Lead role and a checked sign-in." />
+          <TextBlock Classes="cardTitle" Text="Undo release" Margin="0,8,0,0" />
+          <TextBlock Classes="muted" TextWrapping="Wrap"
+                     Text="Opens a request that reverses the newest release. Nothing is deleted, and it still needs approval. Only Leads can use it." />
+          <Button Classes="danger" HorizontalAlignment="Left" Content="Undo the newest release"
+                  Command="{Binding UndoReleaseCommand}"
+                  ToolTip.Tip="Opens a revert request for the newest release. Nothing is deleted or force-pushed. Needs the Lead role and a checked sign-in." />
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>
