@@ -1,0 +1,33 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:GitDock.App.Pages.Accounts"
+             x:Class="GitDock.App.Pages.Accounts.AccountsView"
+             x:DataType="vm:AccountsViewModel">
+  <ScrollViewer>
+    <StackPanel Spacing="4" MaxWidth="560" HorizontalAlignment="Left">
+      <TextBlock Classes="pageTitle" Text="Accounts" Margin="0,0,0,12" />
+      <Border Classes="card">
+        <StackPanel Spacing="8">
+          <TextBlock Classes="cardTitle" Text="GitHub sign-in" />
+          <TextBlock Classes="muted" Text="{Binding AccountText}" TextWrapping="Wrap" />
+          <Button Classes="primary" HorizontalAlignment="Left" Content="Check sign-in"
+                  Command="{Binding CheckSignInCommand}"
+                  ToolTip.Tip="Asks GitHub CLI (gh) who is signed in. For a club project it also reads your role. Changes nothing." />
+        </StackPanel>
+      </Border>
+      <Border Classes="card">
+        <StackPanel Spacing="8">
+          <TextBlock Classes="cardTitle" Text="Accounts on this computer" />
+          <Button HorizontalAlignment="Left" Content="Show accounts"
+                  Command="{Binding ShowAccountsCommand}"
+                  ToolTip.Tip="Lists the GitHub accounts signed in on this computer. Changes nothing." />
+          <ListBox ItemsSource="{Binding Accounts}" SelectedItem="{Binding SelectedAccount}" MaxHeight="200"
+                   ToolTip.Tip="Pick the account you want to use." />
+          <Button HorizontalAlignment="Left" Content="Use this account"
+                  Command="{Binding UseAccountCommand}"
+                  ToolTip.Tip="Switches to the account picked in the list (it also changes the account GitHub CLI uses in your terminal). Pick an account first." />
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

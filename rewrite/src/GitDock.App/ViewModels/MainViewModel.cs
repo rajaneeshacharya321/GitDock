@@ -1,10 +1,31 @@
 using System.Collections.ObjectModel;
+using GitDock.App.Pages.Accounts;
+using GitDock.App.Services;
+using GitDock.App.Shell;
 using GitDock.Core;
 
 namespace GitDock.App.ViewModels;
 
-public sealed class MainViewModel : ObservableBase
+public sealed class MainViewModel : ObservableBase, IShellHost
 {
+    public MainViewModel()
+    {
+        Pages = new PageRegistry()
+            .Register(new PageDefinition("accounts", "Accounts", "ACCOUNTS", false, false, () => new AccountsViewModel(this)));
+    }
+
+    /// <summary>The pages that already live on the new shell (the others are still in this class).</summary>
+    public PageRegistry Pages { get; }
+
+    /// <summary>The Accounts page view-model, built on first use.</summary>
+    public PageViewModel AccountsPage => Pages.Open("accounts");
+
+    /// <summary>Dialog service; the main window supplies the real one.</summary>
+    public IDialogService Dialogs { get; set; } = new DenyDialogService();
+
+    /// <inheritdoc />
+    public GhClient Gh => _gh;
+
     private readonly GitRunner _git = new();
     private readonly LastFolderStore _lastFolder = LastFolderStore.Default();
     private GitRepo? _repo;
@@ -261,49 +282,9 @@ public sealed class MainViewModel : ObservableBase
         OnPropertyChanged(nameof(CanRemovePerson));
     }
 
-    private string? _selectedAccount;
-
-    /// <summary>The accounts signed in to GitHub CLI (empty until <see cref="LoadAccountsAsync"/> ran).</summary>
-    public ObservableCollection<string> Accounts { get; } = new();
-
-    /// <summary>The account picked in the list.</summary>
-    public string? SelectedAccount
+    /// <inheritdoc />
+    public void ResetSession()
     {
-        get => _selectedAccount;
-        set => Set(ref _selectedAccount, value);
-    }
-
-    /// <summary>Reads which accounts are signed in on this computer. Changes nothing.</summary>
-    public async Task LoadAccountsAsync()
-    {
-        IReadOnlyList<string>? found = null;
-        await RunCoreAsync("Reading the accounts", () =>
-        {
-            found = _gh.ListAccounts();
-            return $"{found.Count} account(s) signed in.";
-        });
-        if (found == null) return;
-        Accounts.Clear();
-        foreach (var a in found) Accounts.Add(a);
-    }
-
-    /// <summary>
-    /// Switches GitHub CLI to the picked account, forgets what was read as the previous one and checks the
-    /// sign-in again. The caller asks first.
-    /// </summary>
-    public async Task SwitchAccountAsync()
-    {
-        var login = SelectedAccount;
-        if (login == null || IsBusy) { AddLog("Pick an account in the list first."); return; }
-        var switched = false;
-        await RunCoreAsync("Switching the account", () =>
-        {
-            _gh.SwitchAccount(login);
-            switched = true;
-            return $"GitHub CLI now uses {login}.";
-        });
-        if (!switched) return;
-        // The old role must not stay in force if the new check fails.
         _login = null;
         _role = null;
         AccountText = "GitHub sign-in not checked";
@@ -318,8 +299,10 @@ public sealed class MainViewModel : ObservableBase
         OnPropertyChanged(nameof(CanPromote));
         OnPropertyChanged(nameof(CanManage));
         OnPropertyChanged(nameof(CanRemovePerson));
-        await CheckAccountAsync();
     }
+
+    /// <summary>Runs slow work as one job (see <see cref="IShellHost.RunJobAsync"/>).</summary>
+    public Task<bool> RunJobAsync(string title, Func<string> work) => RunCoreAsync(title, work);
 
     /// <summary>True when the signed-in person's club role allows approving other people's work.</summary>
     public bool CanReview => _role is { } r && RolePolicy.CanApproveWork(r) && SelectedPullRequest != null && !IsBusy;
@@ -672,15 +655,17 @@ public sealed class MainViewModel : ObservableBase
     }
 
     /// <summary>Runs slow work off the UI thread, logs its message or error, then re-reads the project.</summary>
-    private async Task RunCoreAsync(string what, Func<string> work)
+    private async Task<bool> RunCoreAsync(string what, Func<string> work)
     {
-        if (IsBusy) return;
+        if (IsBusy) return false;
         IsBusy = true;
         Status = what + "…";
+        var ok = false;
         try
         {
             var message = await Task.Run(work);
             AddLog(message);
+            ok = true;
         }
         catch (GitException ex) { AddLog(ex.Message); }
         catch (Exception ex) { AddLog($"{what} failed: {ex.Message}"); }
@@ -689,7 +674,8 @@ public sealed class MainViewModel : ObservableBase
             IsBusy = false;
             Refresh();
         }
+        return ok;
     }
 
-    private void AddLog(string line) => Log.Insert(0, line);
+    public void AddLog(string line) => Log.Insert(0, line);
 }

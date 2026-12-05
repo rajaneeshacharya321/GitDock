@@ -1,13 +1,18 @@
 using Avalonia.Controls;
 using Avalonia.Platform.Storage;
+using GitDock.App.Services;
 using GitDock.App.ViewModels;
 
 namespace GitDock.App.Views;
 
 public partial class MainWindow : Window
 {
+    /// <summary>The dialogs of this window; the view-model gets the same service.</summary>
+    public IDialogService Dialogs { get; }
+
     public MainWindow()
     {
+        Dialogs = new WindowDialogService(this);
         InitializeComponent();
         BrowseButton.Click += async (_, _) =>
         {
@@ -67,22 +72,6 @@ public partial class MainWindow : Window
         CommitCheckedButton.Click += async (_, _) =>
         {
             if (DataContext is MainViewModel vm) await vm.CommitCheckedAsync();
-        };
-        AccountButton.Click += async (_, _) =>
-        {
-            if (DataContext is MainViewModel vm) await vm.CheckAccountAsync();
-        };
-        ListAccountsButton.Click += async (_, _) =>
-        {
-            if (DataContext is MainViewModel vm) await vm.LoadAccountsAsync();
-        };
-        SwitchAccountButton.Click += async (_, _) =>
-        {
-            if (DataContext is not MainViewModel vm || vm.SelectedAccount is not { } login) return;
-            if (await ConfirmAsync("Switch account?",
-                    $"Use {login} from now on?\n\nThis also changes the account GitHub CLI uses in your terminal.",
-                    "Yes, switch"))
-                await vm.SwitchAccountAsync();
         };
         ReviewButton.Click += async (_, _) =>
         {
@@ -146,61 +135,9 @@ public partial class MainWindow : Window
     }
 
     /// <summary>Shows plain text (such as a diff) in a separate, read-only window.</summary>
-    private void ShowText(string title, string text)
-    {
-        var box = new TextBox
-        {
-            Text = text,
-            IsReadOnly = true,
-            AcceptsReturn = true,
-            FontFamily = new Avalonia.Media.FontFamily("Consolas, Menlo, monospace"),
-        };
-        var window = new Window
-        {
-            Title = title,
-            Width = 900,
-            Height = 600,
-            WindowStartupLocation = WindowStartupLocation.CenterOwner,
-            Content = new ScrollViewer
-            {
-                HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto,
-                Content = box,
-            },
-        };
-        window.Show(this);
-    }
+    private void ShowText(string title, string text) => Dialogs.ShowText(title, text);
 
     /// <summary>Small Yes/No box; returns true only when the person picks Yes.</summary>
-    private async Task<bool> ConfirmAsync(string title, string message, string yesText = "Yes, approve")
-    {
-        var dialog = new Window
-        {
-            Title = title,
-            Width = 420,
-            SizeToContent = SizeToContent.Height,
-            WindowStartupLocation = WindowStartupLocation.CenterOwner,
-            CanResize = false,
-        };
-        var yes = new Button { Content = yesText, IsDefault = true };
-        var no = new Button { Content = "Cancel", IsCancel = true };
-        yes.Click += (_, _) => dialog.Close(true);
-        no.Click += (_, _) => dialog.Close(false);
-        dialog.Content = new StackPanel
-        {
-            Margin = new Avalonia.Thickness(16),
-            Spacing = 16,
-            Children =
-            {
-                new TextBlock { Text = message, TextWrapping = Avalonia.Media.TextWrapping.Wrap },
-                new StackPanel
-                {
-                    Orientation = Avalonia.Layout.Orientation.Horizontal,
-                    HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Right,
-                    Spacing = 8,
-                    Children = { no, yes },
-                },
-            },
-        };
-        return await dialog.ShowDialog<bool>(this);
-    }
+    private Task<bool> ConfirmAsync(string title, string message, string yesText = "Yes, approve")
+        => Dialogs.ConfirmAsync(title, message, yesText);
 }

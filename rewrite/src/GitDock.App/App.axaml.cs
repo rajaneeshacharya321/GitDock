@@ -16,7 +16,10 @@ public class App : Application
         {
             var vm = new MainViewModel();
             vm.OpenLast();
-            desktop.MainWindow = new MainWindow { DataContext = vm };
+            var window = new MainWindow();
+            vm.Dialogs = window.Dialogs;
+            window.DataContext = vm;
+            desktop.MainWindow = window;
         }
         base.OnFrameworkInitializationCompleted();
     }

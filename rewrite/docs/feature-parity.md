@@ -1,0 +1,160 @@
+# Feature parity: PowerShell app -> rewrite
+
+Single source of truth for "what is left". Statuses use the ladder in `AGENTS.md`
+(`[ ]` nothing, `[c]` Core+tests only, `[u]` UI wired but not seen/not run on real GitHub, `[x]` done).
+Priority: **P0** parity (must), **P1** upgrade built together with the port, **P2** after parity.
+`ps:NNNN` = line in `GitDock.ps1` (page layout start or key function; the click handlers sit
+between lines 2511 and 3547, search for the button text).
+
+Status counted on 2026-12-04: 6 of 18 pages exist in the rewrite, 24 of about 150 buttons.
+Nothing is `[x]` yet, because nothing has been seen on screen by the user or run for real on GitHub.
+
+## APP - whole window (Phase 0)
+
+| ID | Feature | St | Pri | PS | Gap / upgrade |
+|---|---|---|---|---|---|
+| APP-01 | Project picker: add folder, add ZIP, remove | [ ] | P0 | ps:940-1031, 1805 | only "open a folder" exists |
+| APP-02 | Per-project saved settings (source, repo, private, message, run command, app name, logo, build type, workflow, Java/Gradle/task, 5 checkboxes, account) | [ ] | P0 | ps:940-1019 | `ProjectStore` in Core, same JSON fields; one-time import of the old settings.json (skip "Pendrive Sync") |
+| APP-03 | Reopen last project | [u] | P0 | ps:971 | done for one folder (`LastFolderStore`); move into ProjectStore |
+| APP-04 | Account chip (green/amber, click opens Accounts) | [ ] | P0 | ps:2021 | |
+| APP-05 | Tools line (Git, GitHub CLI, signed in as ...), rechecked on window focus | [ ] | P0 | ps:793-866 | also detect adb, keytool |
+| APP-06 | Five-step progress strip, busy bar, status line | [ ] | P0 | ps:679-688 | busy bar needed by every long job |
+| APP-07 | Timestamped log, Copy log, every line to `activity.log` (trim 1 MB -> 3000 lines) | [ ] | P0 | ps:664 | `ActivityLog` service with secret redaction |
+| APP-08 | One job at a time + Cancel | [ ] | P0 | ps:1637 | needs `CancellationToken` through `IToolRunner` |
+| APP-09 | Tooltip on every control, plain-language labels | [ ] | P0 | all | enforced by a UI test (every button has a tooltip) |
+| APP-10 | Each page fills itself on first open | [ ] | P0 | ps:1767 | page registry `OnShown` |
+| APP-11 | Help button, first-run welcome, update check | [ ] | P0 | ps:5313 | Phase 8 |
+| APP-12 | Install tools (winget Git + gh), Sign in / Grant permissions / Sign in again, Check again | [ ] | P0 | ps:867-904 | Linux: show links instead of winget |
+| APP-13 | Resizable window, light + dark theme | [u] | P1 | - | window resizes; `Design/Tokens.axaml` + `Styles.axaml` exist (dark + light) and are loaded in App.axaml; pages still use old look until 0.2; no theme switch yet |
+| APP-14 | Dialog service: confirm, input, multi-field form, text viewer, pickers | [ ] | P1 | ps:1843-1911 | every `Ask-Form` becomes one call |
+| APP-15 | Toasts and friendly empty states ("Sign in first", "Add a project first") | [ ] | P1 | - | replaces exceptions for missing prerequisites |
+
+## FLOW - Simple flow (Phase 1)
+
+| ID | Feature | St | Pri | PS | Gap / upgrade |
+|---|---|---|---|---|---|
+| FLOW-01 | Start a task: name -> `task/<slug>` (suffix if taken), fetch, cut from staging or default | [u] | P0 | ps:3930-4140 | name is optional, no confirm for unsent changes, no `EnsureIdentity`, no title prefill |
+| FLOW-02 | Send for review: title required, description, refuse shared branches, secret + 95 MB checks, save, "nothing to send", push, update or open request | [c] | P0 | ps:486, 1314 | Core `TaskFlow.SendForReview` exists and is tested; the app uses a simplified copy (body always "Sent from GitDock.") |
+| FLOW-03 | Get latest (autostash merge on task, ff-only on shared, clean cancel on conflict) | [u] | P0 | ps:3965 | missing: confirm when changes are unsent |
+| FLOW-04 | Back to the shared version (disabled when there, refuses with unsent changes) | [ ] | P0 | ps:486 | |
+| FLOW-05 | "Where you are" card (project, task/shared, base, unsent files, ahead/behind) | [c] | P0 | ps:3976 | Core `FlowStatus`; nothing calls it |
+| FLOW-06 | Your requests waiting for review: #, title, coloured status, Open on GitHub, Refresh | [u] | P0 | ps:486 | list is one raw text line per row |
+| FLOW-07 | Save as a file (git bundle, no internet) | [ ] | P0 | ps:5238 | Phase 6 |
+| FLOW-08 | Open a work file | [ ] | P0 | ps:4611 | Phase 6 |
+| FLOW-09 | Send to a paired PC | [ ] | P0 | ps:4941 | Phase 6 |
+
+## BUILD - Commit & Build (Phase 2)
+
+| ID | Feature | St | Pri | PS | Gap / upgrade |
+|---|---|---|---|---|---|
+| BUILD-01 | Project card: source folder or ZIP, repo (name or owner/name, validated), private-if-new, branch label, commit message (default "Update <date>") | [ ] | P0 | ps:224, 1045 | detect Android project and workflows; repo from origin; name from folder/ZIP |
+| BUILD-02 | Run command inside the project before commit | [ ] | P0 | ps:1219 | |
+| BUILD-03 | Android app name | [ ] | P0 | ps:1172 | |
+| BUILD-04 | Logo -> ic_launcher + round at every density, preview, crop-to-fill, adaptive-icon warning | [ ] | P0 | ps:912-940 | image library must be cross-platform (SkiaSharp is already in the app) |
+| BUILD-05 | Create signing key (keytool debug key, reused) | [ ] | P0 | ps:1172 | |
+| BUILD-06 | Build card: type (commit&push / Android APK / existing workflow), workflow file, Publish to Releases, Java, Gradle, task | [ ] | P0 | ps:224, 1251 | |
+| BUILD-07 | Checkboxes: Commit & push, Build on GitHub, Pull first (rebase), Open folder when done, Starter files | [ ] | P0 | ps:224 | |
+| BUILD-08 | Go button relabels itself and turns into Cancel | [ ] | P0 | ps:1664 | |
+| BUILD-09 | Tool + sign-in + workflow-scope check, switch to project's account, `gh auth setup-git` | [ ] | P0 | ps:1428 | |
+| BUILD-10 | Create repo (private/public) or link existing; line fresh local history up | [ ] | P0 | ps:1337 | |
+| BUILD-11 | ZIP: unwrap single top folder, mirror into working copy keeping signing key | [ ] | P0 | ps:1126 | replace robocopy with a managed mirror (cross-platform) |
+| BUILD-12 | Generate .gitignore by project kind (Android, Node, C/C++, Python, general) | [ ] | P0 | ps:1228 | |
+| BUILD-13 | Starter README + MIT LICENSE | [ ] | P0 | ps:2074 | |
+| BUILD-14 | Write Android workflow if missing, or reuse own and switch type | [ ] | P0 | ps:1251 | workflow template as an embedded resource |
+| BUILD-15 | Stage, refuse files > 95 MB, warn on .env/keys/.pem/.pfx | [c] | P0 | ps:1314 | Core `SendChecks` (100 MB there; PowerShell says 95, keep 95 and test it) |
+| BUILD-16 | Commit, pull --rebase (abort on conflict), push, or trigger workflow if nothing new | [c] | P0 | ps:1428 | `GitActions` has commit/push; rebase pull missing |
+| BUILD-17 | Wait for run (<=150 s to start, <=25 min, timer); on failure print key error lines | [ ] | P0 | ps:1388-1428 | |
+| BUILD-18 | Download artifacts, copy APKs to Downloads\GitDock Builds\<repo>\<App>_<time>.apk, open folder | [ ] | P0 | ps:1428 | |
+| BUILD-19 | APK folder button, Install APK on USB phone (adb, hint when signatures differ) | [ ] | P0 | ps:1428 | |
+
+## HIST - History & Branches (Phase 3)
+
+| ID | Feature | St | Pri | PS | Gap / upgrade |
+|---|---|---|---|---|---|
+| HIST-01 | Branch box: Checkout, New branch, Merge in (confirm, abort on conflict), Delete (local, safe), Tags (show, push all, delete here + GitHub) | [ ] | P0 | ps:343, 1745 | only a branch switcher exists |
+| HIST-02 | Status, Fetch (--all --prune), Pull (--rebase, abort cleanly), Push, Undo last commit (soft reset) | [ ] | P0 | ps:343 | |
+| HIST-03 | Commit table (last 80: id, date, author, message) | [ ] | P0 | ps:1745 | real columns |
+| HIST-04 | Diff, Revert, Cherry-pick, Tag (annotated, optional push) | [ ] | P0 | ps:343 | |
+| HIST-05 | Stash (incl. untracked), Pop stash | [ ] | P0 | ps:343 | |
+| HIST-06 | Reset hard (type RESET, safety branch first) | [ ] | P0 | ps:343 | danger level 3 |
+
+## REPO / ACT / REL / ISS / GIST / SET / EXP - GitHub tools (Phase 4)
+
+| ID | Feature | St | Pri | PS | Gap / upgrade |
+|---|---|---|---|---|---|
+| REPO-01 | Owner box ((me) + orgs); table repository, visibility, updated, description | [ ] | P0 | ps:286, 2397 | first user of the reusable list page |
+| REPO-02 | New repo, Clone (adds as project), Use for project, Open | [ ] | P0 | ps:2409 | |
+| REPO-03 | Visibility (public warning), Delete (type full name, delete_repo scope), Rename, Archive/Unarchive | [ ] | P0 | ps:286 | danger levels |
+| REPO-04 | Fork (name or link), Sync fork, Star/Unstar, Watch/Stop watching | [ ] | P0 | ps:286 | |
+| REPO-05 | Description/website/topics, Change default branch, Transfer ownership | [ ] | P0 | ps:286 | |
+| REPO-06 | Copy clone link, Open on GitHub, Settings..., Backup (full mirror) to folder, right-click More menu | [ ] | P0 | ps:2418 | context menu |
+| ACT-01 | Runs table (#, workflow, title, branch, coloured result, started) | [ ] | P0 | ps:307, 1698 | |
+| ACT-02 | Refresh, Re-run, Cancel run, Delete run, Open | [ ] | P0 | ps:307 | |
+| ACT-03 | Download artifacts, Failed log (key lines), Full log viewer | [ ] | P0 | ps:1414 | |
+| ACT-04 | Run workflow (workflow, ref, inputs), Workflows (turn on/off) | [ ] | P0 | ps:2505 | |
+| REL-01 | Table (tag, title, published, Release/Draft/Pre-release) | [ ] | P0 | ps:319, 1711 | |
+| REL-02 | New release (next version suggested, title, notes, auto-notes, draft, pre-release, attach files), Edit, Upload files | [ ] | P0 | ps:319 | |
+| REL-03 | Download, Delete (+tag), Clean old builds (keep newest N `build-<n>`), Open, Copy link | [ ] | P0 | ps:319 | |
+| ISS-01 | Issues / Pull requests + open/closed/all; table (#, title, state/draft, author, labels or branch) | [ ] | P0 | ps:329, 1724 | |
+| ISS-02 | New issue, New PR (from current branch, pushes first), Comment, Close, Reopen | [ ] | P0 | ps:329 | |
+| ISS-03 | Merge PR (squash / merge commit / rebase, optionally delete branch) | [ ] | P0 | ps:329 | danger level 2; must respect club rules |
+| ISS-04 | Labels, Assign to me, Approve, Request changes, View diff, Checkout PR, Open | [ ] | P0 | ps:329 | |
+| GIST-01 | Table (description, files, visibility, updated, id); Refresh, New (public/secret), Open, Clone, Description, Delete | [ ] | P0 | ps:361, 2423 | |
+| SET-01 | Secrets (write-only, hidden input), Variables | [ ] | P0 | ps:368, 2441-2475 | |
+| SET-02 | Collaborators (invite with permission level) | [ ] | P0 | ps:368 | |
+| SET-03 | Website/Pages (enable from branch with / or /docs, open site) | [ ] | P0 | ps:368 | |
+| SET-04 | Branch protection (protect/unprotect selected branch) | [ ] | P0 | ps:368 | reuse `ClubRules.ProtectionBody` |
+| SET-05 | Webhooks, Deploy keys | [ ] | P0 | ps:368 | |
+| EXP-01 | Search: Repositories / Code / Notifications (GitHub syntax, Enter runs) | [ ] | P0 | ps:379, 2475 | |
+| EXP-02 | Open, Fork, Star, Clone, Watch, Mark all read | [ ] | P0 | ps:379 | |
+
+## INBOX / PIPE / CLUB - team pages (Phase 1)
+
+| ID | Feature | St | Pri | PS | Gap / upgrade |
+|---|---|---|---|---|---|
+| INBOX-01 | Show: asked me / open requests from others / work files received; columns #, title, from, branch, opened | [u] | P0 | ps:530, 4139 | one list, raw text; add the filter and columns |
+| INBOX-02 | Read the changes | [u] | P0 | ps:4177 | |
+| INBOX-03 | Approve (with confirm), Request changes, Comment | [u] | P0 | ps:4177 | confirm exists for Approve only |
+| INBOX-04 | Open on GitHub | [ ] | P0 | ps:530 | |
+| INBOX-05 | Send received work to GitHub for review, Discard received work | [ ] | P0 | ps:4611 | Phase 6 |
+| PIPE-01 | Five cards Working / In review / Staging / Testing / Production | [u] | P0 | ps:4223 | Core `Pipeline.Read`; needs a real GitHub run |
+| PIPE-02 | Promote (Leads) | [u] | P0 | ps:4297 | real run needs a person watching |
+| PIPE-03 | Undo release (Leads, revert request) | [u] | P0 | ps:4297 | same |
+| PIPE-04 | Open on GitHub, Refresh button | [ ] | P0 | ps:556 | the page only has "Read the pipeline" |
+| CLUB-01 | Organization box + Create new org (opens GitHub), Open on GitHub | [ ] | P0 | ps:442, 3647 | |
+| CLUB-02 | Team-permission status + Grant team permission | [c] | P0 | ps:3568-3582 | `GhAccount.HasTeamScope` exists |
+| CLUB-03 | Project box + New project (public/private, README, staging branch, offer to apply rules) | [c] | P0 | ps:3599, 3668-3721 | `ClubClient.EnsureTeams/GrantTeams/EnsureStagingBranch` exist |
+| CLUB-04 | People table with "(you)", role, status, greyed pending invitations | [u] | P0 | ps:3608 | |
+| CLUB-05 | Invite by username or email | [ ] | P0 | ps:442 | username only today; invitations by email missing |
+| CLUB-06 | Change role, Remove / cancel invitation | [u] | P0 | ps:3702 | |
+| CLUB-07 | Five safety-rule checkboxes, Apply, Check current rules, plain-language paid-plan / not-owner errors | [u] | P0 | ps:3721-3767 | `Apply` never run for real |
+
+## LOG / BAK / LAN / ACC / MIG - rest (Phases 5-7)
+
+| ID | Feature | St | Pri | PS | Gap / upgrade |
+|---|---|---|---|---|---|
+| LOG-01 | Activity page: newest 500 lines, Refresh, Open folder, Copy | [ ] | P0 | ps:575, 4367 | falls out of APP-07 |
+| BAK-01 | Back up this project / all projects (mirror), table (repo, last backup, size, folder), Open folder | [ ] | P0 | ps:589, 4381-4466 | |
+| BAK-02 | Automatic schedule (1/6/12/24 h) while open | [ ] | P0 | ps:4445 | |
+| BAK-03 | Backup that also runs when the app is closed (OS scheduled task / tray) | [ ] | P2 | README | |
+| LAN-01 | Pairing code (6 digits, 5 min, 3 tries, never on the wire) | [ ] | P0 | ps:4691-4730 | spec page first, port the 78 lantest checks |
+| LAN-02 | Pair by address + code, paired PCs list with Forget | [ ] | P0 | ps:4775-4850 | peer secrets behind a secret-store seam (DPAPI only on Windows) |
+| LAN-03 | "Accept work from paired PCs" switch | [ ] | P0 | ps:5158 | |
+| LAN-04 | UDP discovery by name; signed, checksummed TCP transfer | [ ] | P0 | ps:4885-5069 | |
+| ACC-01 | Accounts table (account, In use, projects using it, permissions) | [u] | P0 | ps:389, 2045 | names only today |
+| ACC-02 | Switch account | [u] | P0 | ps:2026 | |
+| ACC-03 | Add account, Use for this project, Sign out, Open profile | [ ] | P0 | ps:2033 | |
+| ACC-04 | Setup card: Install tools, Sign in/Grant permissions, Check again, status text | [ ] | P0 | ps:389 | |
+| MIG-01 | From/To accounts, Load repositories, All/None, include forks/archived | [ ] | P0 | ps:402, 2092 | |
+| MIG-02 | Copy: wiki, releases + files, labels, issues + comments, PRs as closed records, Actions variables, collaborators, Pages setting, stars/following, gists (resumable), make everything private | [ ] | P0 | ps:2096-2289 | one Core step class per item |
+| MIG-03 | If it exists: skip or overwrite; Preview plan, Start/Stop, Backup to folder, Open reports, Markdown report, list of what GitHub cannot copy | [ ] | P0 | ps:2302-2394 | |
+
+## SHIP - Phase 8
+
+| ID | Feature | St | Pri | PS | Gap / upgrade |
+|---|---|---|---|---|---|
+| SHIP-01 | Installer + auto-update (Velopack), replaces install.ps1, both .bat files, team zip | [ ] | P0 | install.ps1 | |
+| SHIP-02 | Docs cleanup (README trimmed), retire `GitDock.ps1` once every P0 row is `[x]` | [ ] | P0 | - | |
+| SHIP-03 | Final product name decision (other projects use "GitDock") | [ ] | P0 | README | keep the name in `ProductInfo` only |
+| SHIP-04 | Group chat about a repo / push / update | [ ] | P2 | README | after networking works |
+| SHIP-05 | macOS support | [ ] | P2 | README | still open |
