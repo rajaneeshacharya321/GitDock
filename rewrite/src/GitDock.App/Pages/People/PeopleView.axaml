@@ -1,0 +1,46 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:GitDock.App.Pages.People"
+             xmlns:items="using:GitDock.App.ViewModels"
+             x:Class="GitDock.App.Pages.People.PeopleView"
+             x:DataType="vm:PeopleViewModel">
+  <ScrollViewer>
+    <StackPanel Spacing="4" HorizontalAlignment="Stretch">
+      <TextBlock Classes="pageTitle" Text="People" Margin="0,0,0,12" />
+      <Border Classes="card" MaxWidth="640" HorizontalAlignment="Left">
+        <StackPanel Spacing="8">
+          <TextBlock Classes="cardTitle" Text="The club" />
+          <TextBlock Classes="muted" TextWrapping="Wrap"
+                     Text="Roles are teams in your GitHub organization (Interns, Developers, Leads). Only club admins can invite people, change roles or remove people. Check the sign-in on the Accounts page first." />
+          <Button Classes="primary" HorizontalAlignment="Left" Content="Show the people"
+                  Command="{Binding ShowPeopleCommand}"
+                  ToolTip.Tip="Lists everyone in the project's organization with their club role. Changes nothing." />
+          <ListBox MaxHeight="300" ItemsSource="{Binding People}" SelectedItem="{Binding SelectedPerson}">
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="items:PersonItem">
+                <TextBlock Text="{Binding Display}" TextWrapping="Wrap" />
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+        </StackPanel>
+      </Border>
+      <Border Classes="card" MaxWidth="640" HorizontalAlignment="Left">
+        <StackPanel Spacing="8">
+          <TextBlock Classes="cardTitle" Text="Invite or change a role" />
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <TextBox Width="220" Text="{Binding PersonLogin}" PlaceholderText="GitHub user name"
+                     ToolTip.Tip="The GitHub user name to invite or change. Picking a person above fills it in." />
+            <ComboBox Width="130" ItemsSource="{Binding RoleChoices}" SelectedItem="{Binding PersonRole}"
+                      ToolTip.Tip="The role to give this person." />
+            <Button Content="Invite / set role"
+                    Command="{Binding SetRoleCommand}"
+                    ToolTip.Tip="Invites the person or gives them the chosen role. Asks first. Club admins only." />
+            <Button Classes="danger" Content="Remove"
+                    Command="{Binding RemoveCommand}"
+                    ToolTip.Tip="Takes the picked person out of the organization (or cancels their invitation). Asks first. Club admins only." />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

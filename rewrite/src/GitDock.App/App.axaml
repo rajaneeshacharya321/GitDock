@@ -3,9 +3,17 @@
              xmlns:accounts="using:GitDock.App.Pages.Accounts"
              xmlns:pipeline="using:GitDock.App.Pages.Pipeline"
              xmlns:inbox="using:GitDock.App.Pages.Inbox"
+             xmlns:club="using:GitDock.App.Pages.Club"
+             xmlns:people="using:GitDock.App.Pages.People"
              x:Class="GitDock.App.App"
              RequestedThemeVariant="Dark">
   <Application.DataTemplates>
+    <DataTemplate DataType="people:PeopleViewModel">
+      <people:PeopleView />
+    </DataTemplate>
+    <DataTemplate DataType="club:ClubViewModel">
+      <club:ClubView />
+    </DataTemplate>
     <DataTemplate DataType="inbox:InboxViewModel">
       <inbox:InboxView />
     </DataTemplate>

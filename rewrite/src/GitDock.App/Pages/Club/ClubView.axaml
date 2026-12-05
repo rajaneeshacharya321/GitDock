@@ -1,0 +1,49 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:GitDock.App.Pages.Club"
+             xmlns:items="using:GitDock.App.ViewModels"
+             x:Class="GitDock.App.Pages.Club.ClubView"
+             x:DataType="vm:ClubViewModel">
+  <ScrollViewer>
+    <StackPanel Spacing="4" HorizontalAlignment="Stretch">
+      <TextBlock Classes="pageTitle" Text="Club setup" Margin="0,0,0,12" />
+      <Border Classes="card" MaxWidth="640" HorizontalAlignment="Left">
+        <StackPanel Spacing="8">
+          <TextBlock Classes="cardTitle" Text="Safety rules" />
+          <TextBlock Classes="muted" TextWrapping="Wrap"
+                     Text="Safety rules are set on GitHub itself, so plain git cannot get around them. Applying them needs an organization owner who has granted the team permission. Protection rules on private projects need a paid GitHub plan." />
+          <CheckBox IsChecked="{Binding ProtectMain}" Content="Changes to the main branch need 1 approval"
+                    ToolTip.Tip="Nobody can put work on main without one approval from another person." />
+          <CheckBox IsChecked="{Binding ProtectStaging}" Content="Changes to staging need 1 approval"
+                    ToolTip.Tip="Work reaches staging (the shared testing branch) only after one approval." />
+          <CheckBox IsChecked="{Binding BlockForcePush}" Content="No force-push and no deleting main or staging"
+                    ToolTip.Tip="Stops anyone from rewriting history or deleting the two shared branches." />
+          <CheckBox IsChecked="{Binding UseCodeOwners}" Content="Only Developers and Leads can approve"
+                    ToolTip.Tip="Writes a CODEOWNERS file so interns cannot approve work." />
+          <CheckBox IsChecked="{Binding EnforceAdmins}" Content="The rules apply to admins too"
+                    ToolTip.Tip="Without this, organization admins can bypass the rules." />
+          <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,4,0,0">
+            <Button Content="Check the current rules"
+                    Command="{Binding CheckRulesCommand}"
+                    ToolTip.Tip="Reads which rules are on right now. Changes nothing. Run it as an organization owner for the full picture." />
+            <Button Classes="danger" Content="Apply the safety rules"
+                    Command="{Binding ApplyRulesCommand}"
+                    ToolTip.Tip="Sets up the club roles, the staging branch and the ticked rules on GitHub. Asks first. Needs an organization owner and a checked sign-in." />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+      <Border Classes="card">
+        <StackPanel Spacing="8">
+          <TextBlock Classes="cardTitle" Text="Report" />
+          <ListBox ItemsSource="{Binding Report}">
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="items:RuleLineItem">
+                <TextBlock Text="{Binding Display}" TextWrapping="Wrap" />
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

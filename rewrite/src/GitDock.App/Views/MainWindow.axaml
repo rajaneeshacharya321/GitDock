@@ -79,53 +79,11 @@
       <!-- Pipeline (on the new shell: Pages/Pipeline) -->
       <ContentControl IsVisible="{Binding IsPipelinePage}" Content="{Binding PipelinePage}" />
 
-      <!-- Club setup -->
-      <DockPanel IsVisible="{Binding IsClubPage}">
-        <StackPanel DockPanel.Dock="Top" Spacing="6" MaxWidth="640" HorizontalAlignment="Left">
-          <TextBlock Text="Club setup" FontWeight="SemiBold" />
-          <TextBlock TextWrapping="Wrap" Opacity="0.7"
-                     Text="Safety rules are set on GitHub itself, so plain git cannot get around them. Applying them needs an organization owner who has granted the team permission. Protection rules on private projects need a paid GitHub plan." />
-          <CheckBox IsChecked="{Binding ProtectMain}" Content="Changes to the main branch need 1 approval" />
-          <CheckBox IsChecked="{Binding ProtectStaging}" Content="Changes to staging need 1 approval" />
-          <CheckBox IsChecked="{Binding BlockForcePush}" Content="No force-push and no deleting main or staging" />
-          <CheckBox IsChecked="{Binding UseCodeOwners}" Content="Only Developers and Leads can approve" />
-          <CheckBox IsChecked="{Binding EnforceAdmins}" Content="The rules apply to admins too" />
-          <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,4,0,0">
-            <Button Name="CheckRulesButton" Content="Check the current rules" IsEnabled="{Binding CanAct}" />
-            <Button Name="ApplyRulesButton" Content="Apply the safety rules" IsEnabled="{Binding CanAct}" />
-          </StackPanel>
-        </StackPanel>
-        <ListBox Margin="0,12,0,0" ItemsSource="{Binding ClubReport}">
-          <ListBox.ItemTemplate>
-            <DataTemplate x:DataType="vm:RuleLineItem">
-              <TextBlock Text="{Binding Display}" TextWrapping="Wrap" />
-            </DataTemplate>
-          </ListBox.ItemTemplate>
-        </ListBox>
-      </DockPanel>
+      <!-- Club setup (on the new shell: Pages/Club) -->
+      <ContentControl IsVisible="{Binding IsClubPage}" Content="{Binding ClubPage}" />
 
-      <!-- People -->
-      <DockPanel IsVisible="{Binding IsPeoplePage}">
-        <StackPanel DockPanel.Dock="Top" Spacing="6" MaxWidth="640" HorizontalAlignment="Left">
-          <TextBlock Text="People" FontWeight="SemiBold" />
-          <TextBlock TextWrapping="Wrap" Opacity="0.7"
-                     Text="Roles are teams in your GitHub organization (Interns, Developers, Leads). Only club admins can invite people, change roles or remove people. Check the sign-in on the Accounts page first." />
-          <Button Name="PeopleButton" Content="Show the people" IsEnabled="{Binding CanAct}" />
-          <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,8,0,0">
-            <TextBox Width="220" Text="{Binding PersonLogin}" PlaceholderText="GitHub user name" />
-            <ComboBox Width="130" ItemsSource="{Binding RoleChoices}" SelectedItem="{Binding PersonRole}" />
-            <Button Name="SetPersonRoleButton" Content="Invite / set role" IsEnabled="{Binding CanManage}" />
-            <Button Name="RemovePersonButton" Content="Remove" IsEnabled="{Binding CanRemovePerson}" />
-          </StackPanel>
-        </StackPanel>
-        <ListBox Margin="0,12,0,0" ItemsSource="{Binding People}" SelectedItem="{Binding SelectedPerson}">
-          <ListBox.ItemTemplate>
-            <DataTemplate x:DataType="vm:PersonItem">
-              <TextBlock Text="{Binding Display}" TextWrapping="Wrap" />
-            </DataTemplate>
-          </ListBox.ItemTemplate>
-        </ListBox>
-      </DockPanel>
+      <!-- People (on the new shell: Pages/People) -->
+      <ContentControl IsVisible="{Binding IsPeoplePage}" Content="{Binding PeoplePage}" />
 
       <!-- Accounts (on the new shell: Pages/Accounts) -->
       <ContentControl IsVisible="{Binding IsAccountsPage}" Content="{Binding AccountsPage}" />
