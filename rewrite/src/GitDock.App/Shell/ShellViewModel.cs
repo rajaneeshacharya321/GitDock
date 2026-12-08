@@ -7,14 +7,15 @@ using GitDock.App.Pages.Inbox;
 using GitDock.App.Pages.People;
 using GitDock.App.Pages.Pipeline;
 using GitDock.App.Services;
-using GitDock.App.Shell;
+using GitDock.App.ViewModels;
 using GitDock.Core;
 
-namespace GitDock.App.ViewModels;
+namespace GitDock.App.Shell;
 
-public sealed class MainViewModel : ObservableBase, IShellHost
+/// <summary>The shell: repo bar, branch switcher, log, the one-job-at-a-time runner, and the page list.</summary>
+public sealed class ShellViewModel : ObservableBase, IShellHost
 {
-    public MainViewModel()
+    public ShellViewModel()
     {
         Pages = new PageRegistry()
             .Register(new PageDefinition("flow", "Simple flow", "WORK", false, false, () => new FlowViewModel(this)))

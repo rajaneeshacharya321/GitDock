@@ -1,7 +1,7 @@
 using Avalonia.Controls;
 using Avalonia.Platform.Storage;
 using GitDock.App.Services;
-using GitDock.App.ViewModels;
+using GitDock.App.Shell;
 
 namespace GitDock.App.Views;
 
@@ -18,9 +18,9 @@ public partial class MainWindow : Window
         {
             var folders = await StorageProvider.OpenFolderPickerAsync(
                 new FolderPickerOpenOptions { Title = "Choose a repository", AllowMultiple = false });
-            if (folders.Count > 0 && DataContext is MainViewModel vm)
+            if (folders.Count > 0 && DataContext is ShellViewModel vm)
                 vm.Open(folders[0].Path.LocalPath);
         };
-        RefreshButton.Click += (_, _) => (DataContext as MainViewModel)?.Refresh();
+        RefreshButton.Click += (_, _) => (DataContext as ShellViewModel)?.Refresh();
     }
 }

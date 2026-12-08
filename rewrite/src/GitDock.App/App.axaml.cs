@@ -14,7 +14,7 @@ public class App : Application
     {
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
-            var vm = new MainViewModel();
+            var vm = new GitDock.App.Shell.ShellViewModel();
             vm.OpenLast();
             var window = new MainWindow();
             vm.Dialogs = window.Dialogs;

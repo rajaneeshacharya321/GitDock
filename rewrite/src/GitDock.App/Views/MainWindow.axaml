@@ -1,9 +1,8 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:vm="using:GitDock.App.ViewModels"
         xmlns:shell="using:GitDock.App.Shell"
         x:Class="GitDock.App.Views.MainWindow"
-        x:DataType="vm:MainViewModel"
+        x:DataType="shell:ShellViewModel"
         Title="GitDock" Width="1200" Height="680">
   <Window.Styles>
     <Style Selector="Button.nav">
@@ -26,7 +25,7 @@
                   <DataTemplate x:DataType="shell:NavItem">
                     <Button Classes="nav" Classes.active="{Binding IsActive}" Content="{Binding Title}"
                             Margin="0,0,0,6"
-                            Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).ShowPageCommand}"
+                            Command="{Binding $parent[Window].((shell:ShellViewModel)DataContext).ShowPageCommand}"
                             CommandParameter="{Binding Id}" />
                   </DataTemplate>
                 </ItemsControl.ItemTemplate>
