@@ -4,13 +4,14 @@ Top block "Now" is rewritten every slice; below it ONE line per slice, newest fi
 
 ## Now
 
-- State: `green` (2026-12-08: `dotnet build GitDock.slnx` 0 warnings, 0 errors; `dotnet test` 366/366).
+- State: `green` (2026-12-08: `dotnet build GitDock.slnx` 0 warnings, 0 errors; `dotnet test` 375/375).
 - Phase 0: 0.1 done. **0.2 done (0.2a-0.2g).** All six pages are on the shell (`Pages/`), the sidebar is generated from `PageRegistry`, and `MainViewModel` is now `Shell/ShellViewModel`. The user looked at the UI (2026-12-05): slightly nicer, features still the old set; no bug reported.
-- Next: ACC-03 rest: per-project account field in the project list (Core + tests), then ACC-04 setup card Core (tools check, grant-permissions arguments), then wire the Accounts page (table, Add, Sign out, Use for this project, Open profile), then account migration. Phase 0.3 after that.
+- Next: wire the Accounts page to the finished Core (table from `ListAccountRows` with In use and permissions, Add account, Sign out with confirm, Open profile, setup card from `SetupSummary`, Grant permissions). Launching `gh` login/refresh needs a visible window: add a small `IShell`-style seam in the App first (Linux-safe). "Use for this project" and "projects using it" wait for ProjectStore (0.4). Then account migration.
 - Needs the user (not blocking): a screenshot of the pages; `[u]` stays until seen.
 
 ## Log
 
+- 2026-12-08 ACC-04 Core: `SetupSummary.Describe` (card lines, short tools line, install/sign-in enablement, `SetupAction` SignIn/GrantPermissions/SignInAgain) and `GhClient.RefreshArguments` (grant everyday or one named permission); 9 new tests in `SetupSummaryTests.cs`. Build green 0 warnings, 375/375 tests. Default taken: the per-project account field is NOT added now, because the rewrite has no project list yet; it belongs to ProjectStore (roadmap 0.4). Not done: card UI, tool-version detection, Install tools.
 - 2026-12-08 ACC-03 Core (part): `GhClient.SignOut` (validated name, `auth logout --user`) and `GhClient.LoginArguments` (browser sign-in with the everyday scopes plus optional extras, each once); 7 new tests in `GhAccountManageTests.cs`. Build green 0 warnings, 366/366 tests. Not done: Use for this project (the Core project list has no per-project account field yet), launching the login window (Platform seam), all UI.
 - 2026-12-08 ACC-01 Core: `GhAccountRow` record, `GhScopes.Overview` (one row per account from one `gh auth status` text: own scopes, active flag, missing, team permission; stale sign-in gives unknown scopes, never another account's list) and `GhClient.ListAccountRows`; 9 new tests in `GhAccountOverviewTests.cs`. Build green 0 warnings, 359/359 tests; UI table not wired yet (`[u]` stays).
 - 2026-12-08 0.2g: `MainViewModel` renamed to `ShellViewModel` (`Shell/ShellViewModel.cs`, namespace `GitDock.App.Shell`); the earlier session left `MainWindow.axaml` pointing at the old type (build red, AVLN2000), fixed both bindings and dropped the unused `vm:` xmlns. Build green 0 warnings, 350/350 tests; not re-seen on screen. `rewrite/r.log` (566 KB build log) left untracked, not committed.

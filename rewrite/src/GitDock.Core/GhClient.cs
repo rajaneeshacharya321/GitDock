@@ -164,6 +164,18 @@ public sealed class GhClient
     }
 
     /// <summary>
+    /// The arguments for granting permissions to the signed-in account (<c>gh auth refresh</c>, in the
+    /// browser; needs a visible window like <see cref="LoginArguments"/>). With no names it asks for the
+    /// everyday permissions; otherwise exactly the named ones (for example <c>admin:org</c> for Club setup).
+    /// </summary>
+    public static IReadOnlyList<string> RefreshArguments(params string[] scopes)
+        => new[]
+        {
+            "auth", "refresh", "--hostname", Host,
+            "--scopes", string.Join(",", scopes.Length > 0 ? scopes : GhScopes.Everyday),
+        };
+
+    /// <summary>
     /// Lists review requests of a repository ("owner/name"). Every filter is optional.
     /// <paramref name="state"/> is open, closed, merged or all.
     /// </summary>
