@@ -24,6 +24,9 @@ public static class GhScopes
 
     private static readonly Regex Splitter = new(@"[,\s']+", RegexOptions.Compiled);
 
+    private static readonly Regex ActiveLine =
+        new(@"Active account:\s*(true|false)", RegexOptions.Compiled | RegexOptions.IgnoreCase);
+
     /// <summary>
     /// <c>gh auth status</c> prints one block per signed-in account ("Logged in to github.com account
     /// NAME" ... "Token scopes: ..."). Returns the scopes text of the block of <paramref name="login"/>.
@@ -70,6 +73,62 @@ public static class GhScopes
             .Select(m => m.Groups[1].Value)
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList();
+
+    /// <summary>
+    /// One row per account in <c>gh auth status</c> (first block wins when a name is listed twice), each with
+    /// its own permission list, never another account's. "Active account: true" marks the active one; the old
+    /// one-account format has no such line, so a single account counts as active, and with several accounts
+    /// and no marker <paramref name="activeLogin"/> (compared ignoring case) decides.
+    /// </summary>
+    public static IReadOnlyList<GhAccountRow> Overview(string? statusText, string? activeLogin = null)
+    {
+        var order = new List<string>();
+        var scopes = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
+        var flagged = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
+        string? current = null;
+
+        foreach (var line in (statusText ?? string.Empty).Split('\n'))
+        {
+            var text = line.TrimEnd('\r');
+
+            var account = AccountLine.Match(text);
+            if (account.Success)
+            {
+                var login = account.Groups[1].Value;
+                if (scopes.ContainsKey(login)) { current = null; continue; }
+                order.Add(login);
+                scopes[login] = null;
+                current = login;
+                continue;
+            }
+
+            if (current is null) continue;
+
+            var active = ActiveLine.Match(text);
+            if (active.Success)
+            {
+                flagged[current] = active.Groups[1].Value.Equals("true", StringComparison.OrdinalIgnoreCase);
+                continue;
+            }
+
+            var found = ScopesLine.Match(text);
+            if (found.Success && scopes[current] is null) scopes[current] = found.Groups[1].Value;
+        }
+
+        var anyFlagged = flagged.Values.Any(v => v);
+        var rows = new List<GhAccountRow>();
+        foreach (var login in order)
+        {
+            var known = scopes[login] is not null;
+            var list = scopes[login] ?? string.Empty;
+            var isActive = anyFlagged
+                ? flagged.TryGetValue(login, out var f) && f
+                : order.Count == 1 || (!string.IsNullOrEmpty(activeLogin)
+                    && string.Equals(login, activeLogin, StringComparison.OrdinalIgnoreCase));
+            rows.Add(new GhAccountRow(login, isActive, list, known, Missing(list), HasTeamScope(list)));
+        }
+        return rows;
+    }
 
     /// <summary>Splits a scopes text ("'repo', 'gist'" or "repo, gist") into single names.</summary>
     public static IReadOnlyList<string> Split(string? scopesText)

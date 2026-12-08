@@ -16,6 +16,18 @@ public sealed record GhAccount(string Login, string Id, bool HasWorkflow, string
     public bool HasTeamScope => GhScopes.HasTeamScope(Scopes);
 }
 
+/// <summary>
+/// One signed-in account as listed on the Accounts page (ACC-01).
+/// </summary>
+/// <param name="Login">The user name.</param>
+/// <param name="IsActive">True for the account GitHub CLI uses right now.</param>
+/// <param name="Scopes">This account's own permission list as gh prints it; empty when it could not be read.</param>
+/// <param name="ScopesKnown">False when gh printed no permission list for this account (for example a stale sign-in).</param>
+/// <param name="Missing">Everyday permissions that are missing (empty when unknown).</param>
+/// <param name="HasTeamScope">True when managing a club is allowed (unknown counts as allowed).</param>
+public sealed record GhAccountRow(
+    string Login, bool IsActive, string Scopes, bool ScopesKnown, IReadOnlyList<string> Missing, bool HasTeamScope);
+
 /// <summary>One review request (pull request) as GitHub reports it.</summary>
 public sealed record PullRequestInfo(
     int Number, string Title, string State, string Author, string HeadBranch, bool IsDraft, string Url);
@@ -99,6 +111,17 @@ public sealed class GhClient
     {
         var status = Run("auth", "status", "--hostname", Host);
         return GhScopes.Accounts(status.Output + "\n" + status.Error);
+    }
+
+    /// <summary>
+    /// The accounts signed in to GitHub CLI, one row each with its own permissions and whether it is the
+    /// active one (ACC-01). One <c>gh auth status</c> call; the exit code is ignored for the same reason as
+    /// in <see cref="ListAccounts"/>. Empty when nobody is signed in.
+    /// </summary>
+    public IReadOnlyList<GhAccountRow> ListAccountRows()
+    {
+        var status = Run("auth", "status", "--hostname", Host);
+        return GhScopes.Overview(status.Output + "\n" + status.Error);
     }
 
     /// <summary>
