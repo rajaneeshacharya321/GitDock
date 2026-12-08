@@ -59,16 +59,54 @@ public sealed partial class AccountsViewModel : PageViewModel
     [NotifyCanExecuteChangedFor(nameof(OpenProfileCommand))]
     private AccountRowItem? _selectedAccount;
 
+    /// <summary>The setup card (ACC-04); null until it was read.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasSetup))]
+    [NotifyPropertyChangedFor(nameof(SignInText))]
+    [NotifyCanExecuteChangedFor(nameof(SignInCommand))]
+    private SetupSummary? _setup;
+
+    public bool HasSetup => Setup != null;
+
+    /// <summary>The label of the one sign-in button that matters now.</summary>
+    public string SignInText => Setup?.Action switch
+    {
+        SetupAction.GrantPermissions => "Grant permissions",
+        SetupAction.SignInAgain => "Sign in again",
+        _ => "Sign in to GitHub",
+    };
+
+    public override void OnSessionReset() => Setup = null;
+
     private bool CanRun() => !_host.IsBusy;
+
+    private bool CanSignIn() => !_host.IsBusy && Setup is { CanSignIn: true };
 
     private bool CanUse() => !_host.IsBusy && SelectedAccount is { Row.IsActive: false };
 
     private bool CanPick() => !_host.IsBusy && SelectedAccount != null;
 
-    private bool CanGrant() => !_host.IsBusy && Accounts.Any(a => a.Row.IsActive && a.Row.Missing.Count > 0);
-
+    /// <summary>Checks the sign-in (and club role) and re-reads the setup card.</summary>
     [RelayCommand(CanExecute = nameof(CanRun))]
-    private Task CheckSignInAsync() => _host.CheckAccountAsync();
+    private async Task CheckSignInAsync()
+    {
+        await _host.CheckAccountAsync();
+        await ReadSetupAsync();
+    }
+
+    private async Task ReadSetupAsync()
+    {
+        SetupSummary? found = null;
+        await _host.RunJobAsync("Checking the setup", () =>
+        {
+            var git = ToolVersions.ReadGit(_host.Git);
+            var gh = _host.Gh.ReadVersion();
+            var account = gh == null ? null : _host.Gh.GetAccount(out _);
+            found = SetupSummary.Describe(git, gh, account);
+            return found.ToolsLine;
+        });
+        if (found != null) Setup = found;
+    }
 
     [RelayCommand(CanExecute = nameof(CanRun))]
     private Task ShowAccountsAsync() => ReloadAsync();
@@ -86,7 +124,6 @@ public sealed partial class AccountsViewModel : PageViewModel
         Accounts.Clear();
         foreach (var row in found) Accounts.Add(new AccountRowItem(row));
         SelectedAccount = Accounts.FirstOrDefault(a => a.Login == keep);
-        GrantPermissionsCommand.NotifyCanExecuteChanged();
     }
 
     /// <summary>Switches GitHub CLI to the picked account (after asking) and checks the sign-in again.</summary>
@@ -107,7 +144,7 @@ public sealed partial class AccountsViewModel : PageViewModel
         if (!switched) return;
         // The old role must not stay in force if the new check fails.
         _host.ResetSession();
-        await _host.CheckAccountAsync();
+        await CheckSignInAsync();
         await ReloadAsync();
     }
 
@@ -119,9 +156,11 @@ public sealed partial class AccountsViewModel : PageViewModel
         await RunSignInWindowAsync(GhClient.LoginArguments());
     }
 
-    /// <summary>Asks GitHub for the everyday permissions the signed-in account lacks.</summary>
-    [RelayCommand(CanExecute = nameof(CanGrant))]
-    private Task GrantPermissionsAsync() => RunSignInWindowAsync(GhClient.RefreshArguments());
+    /// <summary>The setup card's button: sign in, or ask for the missing everyday permissions.</summary>
+    [RelayCommand(CanExecute = nameof(CanSignIn))]
+    private Task SignInAsync() => RunSignInWindowAsync(Setup?.Action == SetupAction.GrantPermissions
+        ? GhClient.RefreshArguments()
+        : GhClient.LoginArguments());
 
     private async Task RunSignInWindowAsync(IReadOnlyList<string> args)
     {
@@ -137,7 +176,7 @@ public sealed partial class AccountsViewModel : PageViewModel
         }
         _host.AddLog(ok ? "Sign-in window closed." : "The sign-in did not finish. Nothing was changed.");
         _host.ResetSession();
-        await _host.CheckAccountAsync();
+        await CheckSignInAsync();
         await ReloadAsync();
     }
 
@@ -158,7 +197,7 @@ public sealed partial class AccountsViewModel : PageViewModel
         });
         if (!done) return;
         _host.ResetSession();
-        await _host.CheckAccountAsync();
+        await CheckSignInAsync();
         await ReloadAsync();
     }
 
@@ -180,7 +219,7 @@ public sealed partial class AccountsViewModel : PageViewModel
                 ShowAccountsCommand.NotifyCanExecuteChanged();
                 UseAccountCommand.NotifyCanExecuteChanged();
                 AddAccountCommand.NotifyCanExecuteChanged();
-                GrantPermissionsCommand.NotifyCanExecuteChanged();
+                SignInCommand.NotifyCanExecuteChanged();
                 SignOutCommand.NotifyCanExecuteChanged();
                 OpenProfileCommand.NotifyCanExecuteChanged();
                 break;

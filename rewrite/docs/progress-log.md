@@ -4,13 +4,14 @@ Top block "Now" is rewritten every slice; below it ONE line per slice, newest fi
 
 ## Now
 
-- State: `green` (2026-12-08: `dotnet build GitDock.slnx` 0 warnings, 0 errors; `dotnet test` 375/375).
+- State: `green` (2026-12-08: `dotnet build GitDock.slnx` 0 warnings, 0 errors; `dotnet test` 386/386).
 - Phase 0: 0.1 done. **0.2 done (0.2a-0.2g).** All six pages are on the shell (`Pages/`), the sidebar is generated from `PageRegistry`, and `MainViewModel` is now `Shell/ShellViewModel`. The user looked at the UI (2026-12-05): slightly nicer, features still the old set; no bug reported.
-- Next: tool-version detection (Git and gh versions) in Core with tests, then show the `SetupSummary` card on the Accounts page; then account migration. "Use for this project" and "projects using it" wait for ProjectStore (0.4). Phase 0.3 after that.
+- Next: account migration, starting at MIG-01. "Use for this project" and "projects using it" wait for ProjectStore (0.4). Phase 0.3 after that.
 - Needs the user (not blocking): a screenshot of the pages; `[u]` stays until seen.
 
 ## Log
 
+- 2026-12-08 ACC-04: `ToolVersions` (Core, with tests) and `GhClient.ReadVersion`; Setup card on the Accounts page replaces the sign-in card (Check again; one button: Sign in / Grant permissions / Sign in again). Card is read on "Check again", not automatically. Build green 0 warnings, 386/386 tests; not seen on screen (`[u]`). Not done: Install tools (0.5).
 - 2026-12-08 ACC-01/03 UI: Accounts page wired to Core: table (account, In use, permissions) from `ListAccountRows`, Use this account, Add account, Grant permissions, Sign out (confirm), Open profile; all commands with tooltips. New seam `Services/IExternalLauncher` (`ProcessLauncher`: open https URL, run `gh` in a visible window; `IShellHost.Launcher`). Build green 0 warnings, 375/375 tests (no new tests: App has no UI test project yet, roadmap 0.7); not seen on screen, no real sign-in run (`[u]` stays).
 - 2026-12-08 ACC-04 Core: `SetupSummary.Describe` (card lines, short tools line, install/sign-in enablement, `SetupAction` SignIn/GrantPermissions/SignInAgain) and `GhClient.RefreshArguments` (grant everyday or one named permission); 9 new tests in `SetupSummaryTests.cs`. Build green 0 warnings, 375/375 tests. Default taken: the per-project account field is NOT added now, because the rewrite has no project list yet; it belongs to ProjectStore (roadmap 0.4). Not done: card UI, tool-version detection, Install tools.
 - 2026-12-08 ACC-03 Core (part): `GhClient.SignOut` (validated name, `auth logout --user`) and `GhClient.LoginArguments` (browser sign-in with the everyday scopes plus optional extras, each once); 7 new tests in `GhAccountManageTests.cs`. Build green 0 warnings, 366/366 tests. Not done: Use for this project (the Core project list has no per-project account field yet), launching the login window (Platform seam), all UI.

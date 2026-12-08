@@ -8,15 +8,26 @@
       <TextBlock Classes="pageTitle" Text="Accounts" Margin="0,0,0,12" />
       <Border Classes="card">
         <StackPanel Spacing="8">
-          <TextBlock Classes="cardTitle" Text="GitHub sign-in" />
+          <TextBlock Classes="cardTitle" Text="Setup" />
           <TextBlock Classes="muted" Text="{Binding AccountText}" TextWrapping="Wrap" />
+          <Grid ColumnDefinitions="140,*" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="4"
+                IsVisible="{Binding HasSetup}">
+            <TextBlock Grid.Row="0" Classes="muted" Text="Git" />
+            <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding Setup.GitLine}" />
+            <TextBlock Grid.Row="1" Classes="muted" Text="GitHub CLI" />
+            <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding Setup.GhLine}" />
+            <TextBlock Grid.Row="2" Classes="muted" Text="Active account" />
+            <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding Setup.AccountLine}" />
+            <TextBlock Grid.Row="3" Classes="muted" Text="Permissions" />
+            <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding Setup.PermissionsLine}" TextWrapping="Wrap" />
+          </Grid>
           <StackPanel Orientation="Horizontal" Spacing="8">
-            <Button Classes="primary" Content="Check sign-in"
+            <Button Classes="primary" Content="Check again"
                     Command="{Binding CheckSignInCommand}"
-                    ToolTip.Tip="Asks GitHub CLI (gh) who is signed in. For a club project it also reads your role. Changes nothing." />
-            <Button Content="Grant permissions"
-                    Command="{Binding GrantPermissionsCommand}"
-                    ToolTip.Tip="Opens GitHub in your browser to give the account in use the permissions GitDock needs. Enabled only when some are missing; press Show accounts first." />
+                    ToolTip.Tip="Checks Git, GitHub CLI (gh) and who is signed in. For a club project it also reads your role. Changes nothing." />
+            <Button Content="{Binding SignInText}"
+                    Command="{Binding SignInCommand}"
+                    ToolTip.Tip="Opens a sign-in window and your browser: to sign in, or to give the account in use the permissions GitDock needs. Press Check again first." />
           </StackPanel>
         </StackPanel>
       </Border>
