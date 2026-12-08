@@ -60,6 +60,8 @@ public sealed class ShellViewModel : ObservableBase, IShellHost
     /// <summary>Dialog service; the main window supplies the real one.</summary>
     public IDialogService Dialogs { get; set; } = new DenyDialogService();
 
+    public IExternalLauncher Launcher { get; set; } = new ProcessLauncher();
+
     /// <inheritdoc />
     public GhClient Gh => _gh;
 

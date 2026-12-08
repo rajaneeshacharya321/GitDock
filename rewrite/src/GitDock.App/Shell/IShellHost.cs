@@ -13,6 +13,9 @@ public interface IShellHost : INotifyPropertyChanged
     GitRunner Git { get; }
 
     IDialogService Dialogs { get; }
+
+    /// <summary>The browser and the visible sign-in window.</summary>
+    IExternalLauncher Launcher { get; }
     bool IsBusy { get; }
 
     /// <summary>True when a project is open and no job is running (what most project buttons need).</summary>

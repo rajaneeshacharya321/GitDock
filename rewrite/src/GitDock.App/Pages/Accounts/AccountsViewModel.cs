@@ -3,10 +3,38 @@ using System.ComponentModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using GitDock.App.Shell;
+using GitDock.Core;
 
 namespace GitDock.App.Pages.Accounts;
 
-/// <summary>Accounts page: who is signed in to GitHub, and which account to use.</summary>
+/// <summary>One line of the accounts table (ACC-01): account, in use, permissions.</summary>
+public sealed class AccountRowItem
+{
+    public AccountRowItem(GhAccountRow row)
+    {
+        Row = row;
+        Permissions = Describe(row);
+    }
+
+    public GhAccountRow Row { get; }
+    public string Login => Row.Login;
+    public string InUse => Row.IsActive ? "In use" : string.Empty;
+    public string Permissions { get; }
+
+    /// <summary>Plain words for one account's permissions; "unknown" never borrows another account's list.</summary>
+    public static string Describe(GhAccountRow row)
+    {
+        if (!row.ScopesKnown) return "unknown - sign in to this account again";
+        if (row.Missing.Count > 0) return "missing " + string.Join(", ", row.Missing);
+        return row.HasTeamScope
+            ? "everything GitDock needs"
+            : "everything GitDock needs (team permission for Club setup: not granted)";
+    }
+
+    public override string ToString() => Login;
+}
+
+/// <summary>Accounts page: who is signed in to GitHub, which account is in use, add and sign out.</summary>
 public sealed partial class AccountsViewModel : PageViewModel
 {
     private readonly IShellHost _host;
@@ -23,38 +51,49 @@ public sealed partial class AccountsViewModel : PageViewModel
     public string AccountText => _host.AccountText;
 
     /// <summary>The accounts signed in to GitHub CLI (empty until "Show accounts" ran).</summary>
-    public ObservableCollection<string> Accounts { get; } = new();
+    public ObservableCollection<AccountRowItem> Accounts { get; } = new();
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(UseAccountCommand))]
-    private string? _selectedAccount;
+    [NotifyCanExecuteChangedFor(nameof(SignOutCommand))]
+    [NotifyCanExecuteChangedFor(nameof(OpenProfileCommand))]
+    private AccountRowItem? _selectedAccount;
 
     private bool CanRun() => !_host.IsBusy;
 
-    private bool CanUse() => !_host.IsBusy && SelectedAccount != null;
+    private bool CanUse() => !_host.IsBusy && SelectedAccount is { Row.IsActive: false };
+
+    private bool CanPick() => !_host.IsBusy && SelectedAccount != null;
+
+    private bool CanGrant() => !_host.IsBusy && Accounts.Any(a => a.Row.IsActive && a.Row.Missing.Count > 0);
 
     [RelayCommand(CanExecute = nameof(CanRun))]
     private Task CheckSignInAsync() => _host.CheckAccountAsync();
 
     [RelayCommand(CanExecute = nameof(CanRun))]
-    private async Task ShowAccountsAsync()
+    private Task ShowAccountsAsync() => ReloadAsync();
+
+    private async Task ReloadAsync()
     {
-        IReadOnlyList<string>? found = null;
+        IReadOnlyList<GhAccountRow>? found = null;
         await _host.RunJobAsync("Reading the accounts", () =>
         {
-            found = _host.Gh.ListAccounts();
+            found = _host.Gh.ListAccountRows();
             return $"{found.Count} account(s) signed in.";
         });
         if (found == null) return;
+        var keep = SelectedAccount?.Login;
         Accounts.Clear();
-        foreach (var a in found) Accounts.Add(a);
+        foreach (var row in found) Accounts.Add(new AccountRowItem(row));
+        SelectedAccount = Accounts.FirstOrDefault(a => a.Login == keep);
+        GrantPermissionsCommand.NotifyCanExecuteChanged();
     }
 
     /// <summary>Switches GitHub CLI to the picked account (after asking) and checks the sign-in again.</summary>
     [RelayCommand(CanExecute = nameof(CanUse))]
     private async Task UseAccountAsync()
     {
-        var login = SelectedAccount;
+        var login = SelectedAccount?.Login;
         if (login == null) return;
         if (!await _host.Dialogs.ConfirmAsync("Switch account?",
                 $"Use {login} from now on?\n\nThis also changes the account GitHub CLI uses in your terminal.",
@@ -69,6 +108,67 @@ public sealed partial class AccountsViewModel : PageViewModel
         // The old role must not stay in force if the new check fails.
         _host.ResetSession();
         await _host.CheckAccountAsync();
+        await ReloadAsync();
+    }
+
+    /// <summary>Adds another account: gh opens the browser sign-in in its own window.</summary>
+    [RelayCommand(CanExecute = nameof(CanRun))]
+    private async Task AddAccountAsync()
+    {
+        _host.AddLog("Adding another account. In the browser page that opens, make sure you are signed in to the NEW account on github.com (a private window is the easiest way).");
+        await RunSignInWindowAsync(GhClient.LoginArguments());
+    }
+
+    /// <summary>Asks GitHub for the everyday permissions the signed-in account lacks.</summary>
+    [RelayCommand(CanExecute = nameof(CanGrant))]
+    private Task GrantPermissionsAsync() => RunSignInWindowAsync(GhClient.RefreshArguments());
+
+    private async Task RunSignInWindowAsync(IReadOnlyList<string> args)
+    {
+        bool ok;
+        try
+        {
+            ok = await _host.Launcher.RunGhInWindowAsync(args);
+        }
+        catch (Exception ex)
+        {
+            _host.AddLog("ERROR: could not start GitHub CLI: " + ex.Message);
+            return;
+        }
+        _host.AddLog(ok ? "Sign-in window closed." : "The sign-in did not finish. Nothing was changed.");
+        _host.ResetSession();
+        await _host.CheckAccountAsync();
+        await ReloadAsync();
+    }
+
+    /// <summary>Signs the picked account out of GitHub CLI on this computer (after asking).</summary>
+    [RelayCommand(CanExecute = nameof(CanPick))]
+    private async Task SignOutAsync()
+    {
+        var login = SelectedAccount?.Login;
+        if (login == null) return;
+        if (!await _host.Dialogs.ConfirmAsync("Sign out?",
+                $"Sign out of {login} on this PC?\n\nYour GitHub account and its repositories are not affected.",
+                "Yes, sign out"))
+            return;
+        var done = await _host.RunJobAsync("Signing out", () =>
+        {
+            _host.Gh.SignOut(login);
+            return $"Signed out of {login}.";
+        });
+        if (!done) return;
+        _host.ResetSession();
+        await _host.CheckAccountAsync();
+        await ReloadAsync();
+    }
+
+    [RelayCommand(CanExecute = nameof(CanPick))]
+    private void OpenProfile()
+    {
+        var login = SelectedAccount?.Login;
+        if (login == null) return;
+        try { _host.Launcher.OpenUrl("https://github.com/" + login); }
+        catch (Exception ex) { _host.AddLog("ERROR: could not open the browser: " + ex.Message); }
     }
 
     private void OnHostChanged(object? sender, PropertyChangedEventArgs e)
@@ -79,6 +179,10 @@ public sealed partial class AccountsViewModel : PageViewModel
                 CheckSignInCommand.NotifyCanExecuteChanged();
                 ShowAccountsCommand.NotifyCanExecuteChanged();
                 UseAccountCommand.NotifyCanExecuteChanged();
+                AddAccountCommand.NotifyCanExecuteChanged();
+                GrantPermissionsCommand.NotifyCanExecuteChanged();
+                SignOutCommand.NotifyCanExecuteChanged();
+                OpenProfileCommand.NotifyCanExecuteChanged();
                 break;
             case nameof(IShellHost.AccountText):
                 OnPropertyChanged(nameof(AccountText));
