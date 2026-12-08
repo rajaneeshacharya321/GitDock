@@ -4,13 +4,14 @@ Top block "Now" is rewritten every slice; below it ONE line per slice, newest fi
 
 ## Now
 
-- State: `green` (2026-12-08: `dotnet build GitDock.slnx` 0 warnings, 0 errors; `dotnet test` 359/359).
+- State: `green` (2026-12-08: `dotnet build GitDock.slnx` 0 warnings, 0 errors; `dotnet test` 366/366).
 - Phase 0: 0.1 done. **0.2 done (0.2a-0.2g).** All six pages are on the shell (`Pages/`), the sidebar is generated from `PageRegistry`, and `MainViewModel` is now `Shell/ShellViewModel`. The user looked at the UI (2026-12-05): slightly nicer, features still the old set; no bug reported.
-- Next: ACC-01 Core is done (`GhClient.ListAccountRows`). Continue the accounts Core work, tests first: ACC-03 (add account, sign out, use for this project) and ACC-04 (setup card), then wire the Accounts page table (ACC-01 UI), then account migration. Phase 0.3 (toasts, status bar, Settings page) after that.
+- Next: ACC-03 rest: per-project account field in the project list (Core + tests), then ACC-04 setup card Core (tools check, grant-permissions arguments), then wire the Accounts page (table, Add, Sign out, Use for this project, Open profile), then account migration. Phase 0.3 after that.
 - Needs the user (not blocking): a screenshot of the pages; `[u]` stays until seen.
 
 ## Log
 
+- 2026-12-08 ACC-03 Core (part): `GhClient.SignOut` (validated name, `auth logout --user`) and `GhClient.LoginArguments` (browser sign-in with the everyday scopes plus optional extras, each once); 7 new tests in `GhAccountManageTests.cs`. Build green 0 warnings, 366/366 tests. Not done: Use for this project (the Core project list has no per-project account field yet), launching the login window (Platform seam), all UI.
 - 2026-12-08 ACC-01 Core: `GhAccountRow` record, `GhScopes.Overview` (one row per account from one `gh auth status` text: own scopes, active flag, missing, team permission; stale sign-in gives unknown scopes, never another account's list) and `GhClient.ListAccountRows`; 9 new tests in `GhAccountOverviewTests.cs`. Build green 0 warnings, 359/359 tests; UI table not wired yet (`[u]` stays).
 - 2026-12-08 0.2g: `MainViewModel` renamed to `ShellViewModel` (`Shell/ShellViewModel.cs`, namespace `GitDock.App.Shell`); the earlier session left `MainWindow.axaml` pointing at the old type (build red, AVLN2000), fixed both bindings and dropped the unused `vm:` xmlns. Build green 0 warnings, 350/350 tests; not re-seen on screen. `rewrite/r.log` (566 KB build log) left untracked, not committed.
 - 2026-12-05 0.2f: sidebar generated from `PageRegistry` (`Shell/NavItem.cs`, `NavSections`, `ShowPageCommand`, `CurrentPage`, `OnShownAsync` on each switch); old `Page`/`IsXPage`/`ShowPage(int)`, six `*Page` properties, `Nav*` handlers and dead `CanPromote` deleted; one ContentControl shows the page. Build green 0 warnings; Core untouched (350/350 from 0.2e); user saw the UI, no bug. Not done: NeedsProject/NeedsSignIn hint state in the sidebar (pages gate their own buttons).

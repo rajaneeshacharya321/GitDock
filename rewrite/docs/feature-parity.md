@@ -143,7 +143,7 @@ Nothing is `[x]` yet, because nothing has been seen on screen by the user or run
 | LAN-04 | UDP discovery by name; signed, checksummed TCP transfer | [ ] | P0 | ps:4885-5069 | |
 | ACC-01 | Accounts table (account, In use, projects using it, permissions) | [u] | P0 | ps:389, 2045 | names only in the UI today. Gap: Core done and tested (`GhClient.ListAccountRows` / `GhScopes.Overview`: active flag, own scopes, missing, team permission per account); UI must show the table; "projects using it" needs the project list |
 | ACC-02 | Switch account | [u] | P0 | ps:2026 | |
-| ACC-03 | Add account, Use for this project, Sign out, Open profile | [ ] | P0 | ps:2033 | |
+| ACC-03 | Add account, Use for this project, Sign out, Open profile | [c] | P0 | ps:2033, 2994-3027 | Gap: Core done for Sign out (`GhClient.SignOut`) and Add account (`GhClient.LoginArguments`; the window that runs it goes through the Platform seam). Still open: Use for this project (needs the per-project account field in the project list), Open profile, and all UI |
 | ACC-04 | Setup card: Install tools, Sign in/Grant permissions, Check again, status text | [ ] | P0 | ps:389 | |
 | MIG-01 | From/To accounts, Load repositories, All/None, include forks/archived | [ ] | P0 | ps:402, 2092 | |
 | MIG-02 | Copy: wiki, releases + files, labels, issues + comments, PRs as closed records, Actions variables, collaborators, Pages setting, stars/following, gists (resumable), make everything private | [ ] | P0 | ps:2096-2289 | one Core step class per item |

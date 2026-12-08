@@ -136,6 +136,34 @@ public sealed class GhClient
     }
 
     /// <summary>
+    /// Signs one account out of GitHub CLI on this computer (<c>gh auth logout</c>, ACC-03). The GitHub
+    /// account and its repositories are not affected.
+    /// </summary>
+    public void SignOut(string login)
+    {
+        if (!ClubClient.IsValidLogin(login))
+            throw new ArgumentException($"\"{login}\" is not a GitHub user name.", nameof(login));
+        Must(Run("auth", "logout", "--hostname", Host, "--user", login), "Signing out");
+    }
+
+    /// <summary>
+    /// The arguments for adding an account (<c>gh auth login</c> in the browser). It needs a visible window
+    /// and a person, so the caller starts it through the platform seam; this only builds the arguments.
+    /// <paramref name="extraScopes"/> are added to the everyday permissions, each once.
+    /// </summary>
+    public static IReadOnlyList<string> LoginArguments(IEnumerable<string>? extraScopes = null)
+    {
+        var scopes = GhScopes.Everyday.ToList();
+        foreach (var s in extraScopes ?? Array.Empty<string>())
+            if (!scopes.Contains(s)) scopes.Add(s);
+        return new[]
+        {
+            "auth", "login", "--hostname", Host, "--git-protocol", "https", "--web",
+            "--scopes", string.Join(",", scopes),
+        };
+    }
+
+    /// <summary>
     /// Lists review requests of a repository ("owner/name"). Every filter is optional.
     /// <paramref name="state"/> is open, closed, merged or all.
     /// </summary>
