@@ -124,6 +124,9 @@ public sealed class GhClient
         return GhScopes.Overview(status.Output + "\n" + status.Error);
     }
 
+    /// <summary>The installed GitHub CLI version, or null when gh is missing or does not answer.</summary>
+    public string? ReadVersion() => ToolVersions.ReadGh(_gh);
+
     /// <summary>
     /// Makes another signed-in account the active one (<c>gh auth switch</c>). This affects every use of
     /// GitHub CLI on this computer, not only GitDock.
