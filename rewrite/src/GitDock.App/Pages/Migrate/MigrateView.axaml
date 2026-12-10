@@ -1,0 +1,66 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:GitDock.App.Pages.Migrate"
+             x:Class="GitDock.App.Pages.Migrate.MigrateView"
+             x:DataType="vm:MigrateViewModel">
+  <ScrollViewer>
+    <StackPanel Spacing="4" MaxWidth="760" HorizontalAlignment="Left">
+      <TextBlock Classes="pageTitle" Text="Migrate account" Margin="0,0,0,12" />
+      <Border Classes="card">
+        <StackPanel Spacing="8">
+          <TextBlock Classes="cardTitle" Text="Move everything from one account to another" />
+          <TextBlock Classes="muted" TextWrapping="Wrap"
+                     Text="Both accounts must be signed in (Accounts page). Nothing is ever deleted from the old account." />
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <TextBlock Classes="muted" Text="From" VerticalAlignment="Center" />
+            <ComboBox Width="200" ItemsSource="{Binding Accounts}" SelectedItem="{Binding FromAccount}"
+                      IsEnabled="{Binding NotBusy}"
+                      ToolTip.Tip="The account to copy repositories from." />
+            <TextBlock Classes="muted" Text="To" VerticalAlignment="Center" />
+            <ComboBox Width="200" ItemsSource="{Binding Accounts}" SelectedItem="{Binding ToAccount}"
+                      IsEnabled="{Binding NotBusy}"
+                      ToolTip.Tip="The account to copy repositories to." />
+            <Button Content="Refresh accounts" Command="{Binding RefreshAccountsCommand}"
+                    ToolTip.Tip="Reads the signed-in accounts again. Changes nothing." />
+          </StackPanel>
+          <StackPanel Orientation="Horizontal" Spacing="16">
+            <CheckBox Content="Include forks" IsChecked="{Binding IncludeForks}" IsEnabled="{Binding NotBusy}"
+                      ToolTip.Tip="Also list repositories that are copies of someone else's. Changing this empties the list." />
+            <CheckBox Content="Include archived" IsChecked="{Binding IncludeArchived}" IsEnabled="{Binding NotBusy}"
+                      ToolTip.Tip="Also list archived (read-only) repositories. Changing this empties the list." />
+          </StackPanel>
+          <Button Classes="primary" HorizontalAlignment="Left" Content="Load repositories"
+                  Command="{Binding LoadCommand}"
+                  ToolTip.Tip="Lists the repositories owned by the From account. Changes nothing. Pick a From account first." />
+        </StackPanel>
+      </Border>
+      <Border Classes="card">
+        <StackPanel Spacing="8">
+          <TextBlock Classes="cardTitle" Text="Repositories to copy" />
+          <TextBlock Classes="muted" Text="{Binding StatusText}" TextWrapping="Wrap" />
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Content="All" Command="{Binding TickAllCommand}"
+                    ToolTip.Tip="Ticks every repository in the list." />
+            <Button Content="None" Command="{Binding TickNoneCommand}"
+                    ToolTip.Tip="Unticks every repository in the list." />
+          </StackPanel>
+          <ListBox ItemsSource="{Binding Repositories}" MaxHeight="360">
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="vm:MigrationRepoItem">
+                <Grid ColumnDefinitions="300,260,100">
+                  <CheckBox Grid.Column="0" IsChecked="{Binding IsChecked}"
+                            ToolTip.Tip="Ticked repositories are the ones to copy.">
+                    <!-- A TextBlock, so "_" in a name is not taken as an access key. -->
+                    <TextBlock Text="{Binding Name}" />
+                  </CheckBox>
+                  <TextBlock Grid.Column="1" Classes="muted" Text="{Binding Details}" VerticalAlignment="Center" />
+                  <TextBlock Grid.Column="2" Classes="muted" Text="{Binding Updated}" VerticalAlignment="Center" />
+                </Grid>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

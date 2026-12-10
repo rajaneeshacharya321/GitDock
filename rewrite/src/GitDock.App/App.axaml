@@ -6,6 +6,7 @@
              xmlns:club="using:GitDock.App.Pages.Club"
              xmlns:people="using:GitDock.App.Pages.People"
              xmlns:flow="using:GitDock.App.Pages.Flow"
+             xmlns:migrate="using:GitDock.App.Pages.Migrate"
              x:Class="GitDock.App.App"
              RequestedThemeVariant="Dark">
   <Application.DataTemplates>
@@ -26,6 +27,9 @@
     </DataTemplate>
     <DataTemplate DataType="accounts:AccountsViewModel">
       <accounts:AccountsView />
+    </DataTemplate>
+    <DataTemplate DataType="migrate:MigrateViewModel">
+      <migrate:MigrateView />
     </DataTemplate>
   </Application.DataTemplates>
   <Application.Resources>

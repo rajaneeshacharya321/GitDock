@@ -4,6 +4,8 @@ ONE line per slice, newest first. The current state and next step are in `HANDOF
 
 ## Log
 
+- 2026-12-10 MIG-01 UI: Migrate page wired (found uncommitted from an interrupted session; reviewed against ps:3478). Build 0 warnings, 394/394. `[u]`: not seen on screen.
+
 - 2026-12-10 docs: added `HANDOFF.md` (state, next step, MIG-01 API, page recipe, commands); `AGENTS.md` now starts from it. MIG-01 row text (`MigrationSource.Describe`) committed as 654d3cf, 394/394 tests. Rule change: the "Now" block moved to `HANDOFF.md`.
 
 - 2026-12-10 MIG-01 Core: `GhClient.GetToken` (token of one signed-in account, memory only) and `GhClient.CreateRunnerAs` (gh acts as that account through `GH_TOKEN` in the environment, never an argument); `MigrationSource` (`MigrationRepo`, `Load`, `Select`: owned repos only, forks/archived filters, sorted by name) with 7 new tests in `MigrationSourceTests.cs`. Picked up this uncommitted work from an earlier session and verified it. Build green, 393/393 tests. UI not wired yet.

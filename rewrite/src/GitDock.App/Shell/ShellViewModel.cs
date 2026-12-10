@@ -4,6 +4,7 @@ using GitDock.App.Pages.Accounts;
 using GitDock.App.Pages.Club;
 using GitDock.App.Pages.Flow;
 using GitDock.App.Pages.Inbox;
+using GitDock.App.Pages.Migrate;
 using GitDock.App.Pages.People;
 using GitDock.App.Pages.Pipeline;
 using GitDock.App.Services;
@@ -23,7 +24,8 @@ public sealed class ShellViewModel : ObservableBase, IShellHost
             .Register(new PageDefinition("pipeline", "Pipeline", "TEAM", true, true, () => new PipelineViewModel(this)))
             .Register(new PageDefinition("club", "Club setup", "TEAM", true, true, () => new ClubViewModel(this)))
             .Register(new PageDefinition("people", "People", "TEAM", true, true, () => new PeopleViewModel(this)))
-            .Register(new PageDefinition("accounts", "Accounts", "ACCOUNTS", false, false, () => new AccountsViewModel(this)));
+            .Register(new PageDefinition("accounts", "Accounts", "ACCOUNTS", false, false, () => new AccountsViewModel(this)))
+            .Register(new PageDefinition("migrate", "Migrate", "ACCOUNTS", false, true, () => new MigrateViewModel(this)));
         NavSections = Pages.Sections
             .Select(g => new NavSection(g.Key, g.Select(d => new NavItem(d)).ToList()))
             .ToList();

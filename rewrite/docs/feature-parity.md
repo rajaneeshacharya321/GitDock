@@ -145,7 +145,7 @@ Nothing is `[x]` yet, because nothing has been seen on screen by the user or run
 | ACC-02 | Switch account | [u] | P0 | ps:2026 | |
 | ACC-03 | Add account, Use for this project, Sign out, Open profile | [c] | P0 | ps:2033, 2994-3027 | Gap: Core and page buttons done: Add account (`LoginArguments` through `IExternalLauncher`), Sign out (confirm), Open profile, Use this account. Not seen on screen. Still open: Use for this project (needs ProjectStore, roadmap 0.4) |
 | ACC-04 | Setup card: Install tools, Sign in/Grant permissions, Check again, status text | [u] | P0 | ps:389, 852-862, 2066-2070 | Gap: card and tool-version detection written, not seen on screen. Install tools still open (roadmap 0.5) |
-| MIG-01 | From/To accounts, Load repositories, All/None, include forks/archived | [c] | P0 | ps:402, 2092 | Gap: Migrate page (UI) not wired. |
+| MIG-01 | From/To accounts, Load repositories, All/None, include forks/archived | [u] | P0 | ps:402, 2092 | Gap: not seen on screen; not run against real GitHub. |
 | MIG-02 | Copy: wiki, releases + files, labels, issues + comments, PRs as closed records, Actions variables, collaborators, Pages setting, stars/following, gists (resumable), make everything private | [ ] | P0 | ps:2096-2289 | one Core step class per item |
 | MIG-03 | If it exists: skip or overwrite; Preview plan, Start/Stop, Backup to folder, Open reports, Markdown report, list of what GitHub cannot copy | [ ] | P0 | ps:2302-2394 | |
 
