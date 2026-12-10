@@ -43,6 +43,15 @@ public class MigrationSourceTests
     }
 
     [Fact]
+    public void Describe_gives_one_plain_line()
+    {
+        Assert.Equal("private, 2 MB", MigrationSource.Describe(Load().Single(r => r.Name == "zeta")));
+        Assert.Equal("public, fork, 1 KB", MigrationSource.Describe(Load().Single(r => r.Name == "forked")));
+        Assert.Equal("public, archived, 0 KB", MigrationSource.Describe(Load().Single(r => r.Name == "Beta")));
+        Assert.Equal("public, 1.5 MB", MigrationSource.Describe(new MigrationRepo("x", false, false, false, 1536, null)));
+    }
+
+    [Fact]
     public void GetToken_asks_for_the_named_account()
     {
         var runner = new FakeToolRunner(_ => FakeToolRunner.Ok("test-token\n"));

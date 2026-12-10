@@ -31,6 +31,21 @@ public static class MigrationSource
             .OrderBy(r => r.Name, StringComparer.OrdinalIgnoreCase)
             .ToList();
 
+    /// <summary>One plain-words line for the list: "private, fork, archived, 3.2 MB".</summary>
+    public static string Describe(MigrationRepo repo)
+    {
+        var parts = new List<string> { repo.IsPrivate ? "private" : "public" };
+        if (repo.IsFork) parts.Add("fork");
+        if (repo.IsArchived) parts.Add("archived");
+        parts.Add(FormatSize(repo.SizeKb));
+        return string.Join(", ", parts);
+    }
+
+    private static string FormatSize(long kb)
+        => kb < 1024
+            ? $"{Math.Max(kb, 0)} KB"
+            : string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{kb / 1024.0:0.#} MB");
+
     private static MigrationRepo Read(JsonElement item)
     {
         bool Flag(string name) => item.TryGetProperty(name, out var p) && p.ValueKind == JsonValueKind.True;
