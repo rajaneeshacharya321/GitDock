@@ -3,21 +3,18 @@
 Read this after `AGENTS.md`. Open other files only when the task needs them. Rewrite the "State" and "Next" parts after every commit. Keep this file under 60 lines.
 
 ## State
-- Last code commit: 85bbf0b (MIG-02 account step). `dotnet test` 460/460, build 0 warnings, on 2026-12-10.
-- MIG-01 is `[u]` (Migrate page wired in 5b2f4b3). MIG-02 is `[c]`: every Core step exists and is tested with fakes: code (`MigrationCodeStep`,
-  also "make everything private"), wiki, labels, variables, collaborators, Pages, archive (`MigrationExtrasStep`), releases + files
-  (`MigrationReleasesStep`), issues + PRs as records (`MigrationIssuesStep`, takes `GhClient`s; the caller skips it when the repository
-  already existed), stars/following + gists (`MigrationAccountStep`; gist ids done earlier go in as a set, new ones come back through
-  a callback, the caller keeps the state file).
-  Shared text helpers (Neutralize, Iso, Text, Child, the "already existed" note) are in `MigrationText`.
+- Last code commit: 2de4107 (MIG-03 backup + open reports). `dotnet test` 486/486, build 0 warnings, on 2026-12-10.
+- Phase 7 (Migrate) is done to `[u]`: MIG-01, MIG-02, MIG-03 are wired on the Migrate page (copy options, Show plan, Start/Stop,
+  report, Backup to folder, Open reports). Core steps are in `Migration*Step`, orchestration in `MigrationRun`, backup in
+  `MigrationBackup`; shared text helpers in `MigrationText`. Nothing here was run against real GitHub or seen on screen.
+- Gap left in MIG-03: a list of past reports inside the app (now "Open reports" opens the folder only).
 - `rewrite/r.log` is an untracked build log. Leave it alone and do not commit it.
 
 ## Next
-1. MIG-02 UI: wire the steps into the Migrate page run (order as in `GitDock.ps1` Migrate-One 2096-2287, then
-   `Invoke-Migration` 2322-2392): per repository code step, then extras, releases, issues (only when the repository is new), then
-   account step once, then a report. Needs the options check boxes (ps:2289 `Get-MigOptions`). MIG-03 (skip/overwrite, plan preview,
-   Start/Stop, Markdown report) is the next item after that; wire what fits in the same pass.
-   Step pattern: see `MigrationIssuesStep` / `MigrationAccountStep` (clients or runners in, report lines out, tests with `FakeToolRunner`).
+1. Phase 2, History & Branches (`HIST-01`, `HIST-02` first; PowerShell source ps:343, 1745 in `GitDock.ps1`). Core first in
+   `GitDock.Core` (branch, fetch/pull/push, undo last commit) with xUnit tests on a real temp repo, then the page. Open
+   `feature-parity.md` only at the HIST IDs. Order after that: HIST-03 (commit table), HIST-04..06.
+   The user may prefer another phase (roadmap says phases 2-6 can be reordered); this is the default.
 
 ## API for MIG-01
 - Accounts: `host.Gh.ListAccountRows()` -> `.Login`, `.IsActive`
