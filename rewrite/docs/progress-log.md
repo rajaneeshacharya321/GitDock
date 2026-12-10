@@ -4,6 +4,7 @@ ONE line per slice, newest first. The current state and next step are in `HANDOF
 
 ## Log
 
+- 2026-12-10 MIG-02 (extras step): `MigrationExtrasStep` copies wiki (git mirror), labels, Actions variables (+ secret names for the report), collaborators (role to permission, never the two accounts), Pages setting, and archives the copy like the original; each part returns report lines, refusals are noted not thrown. Build 0 warnings, 428/428 (wiki through real git, gh faked). Not run against real GitHub.
 - 2026-12-10 MIG-02 (code step): `MigrationCodeStep` creates the repository, mirrors code/branches/tags, verifies, sets default branch and topics; git token goes through `GIT_CONFIG_*` environment, not arguments. Build 0 warnings, 401/401. Not run against real GitHub.
 - 2026-12-10 MIG-01 UI: Migrate page wired (found uncommitted from an interrupted session; reviewed against ps:3478). Build 0 warnings, 394/394. `[u]`: not seen on screen.
 
