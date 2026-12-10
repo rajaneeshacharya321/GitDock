@@ -3,14 +3,16 @@
 Read this after `AGENTS.md`. Open other files only when the task needs them. Rewrite the "State" and "Next" parts after every commit. Keep this file under 60 lines.
 
 ## State
-- Last code commit: 654d3cf (MIG-01 Core). `dotnet test` 394/394 on 2026-12-10.
-- MIG-01 Core is done. The UI is not started.
+- Last code commit: 9d2dc72 (MIG-02 releases step). `dotnet test` 440/440, build 0 warnings, on 2026-12-10.
+- MIG-01 is `[u]` (Migrate page wired in 5b2f4b3). MIG-02 Core done so far: code (`MigrationCodeStep`), wiki, labels,
+  variables, collaborators, Pages, archive (`MigrationExtrasStep`), releases + files (`MigrationReleasesStep`).
+  Shared text helpers (Neutralize, Iso, Text, Child, the "already existed" note) are in `MigrationText`.
 - `rewrite/r.log` is an untracked build log. Leave it alone and do not commit it.
 
 ## Next
-1. MIG-01 UI: a Migrate page with From/To accounts, Load repositories, All/None, include forks/archived.
-   Behaviour spec: `GitDock.ps1` lines 402 and 2092 (read only around those lines).
-2. Then MIG-02 Core (see `feature-parity.md`, search `MIG-02`).
+1. MIG-02 Core, remaining: issues + PRs as records (spec `GitDock.ps1` 2213-2243; skipped when the repository
+   already existed, see `MigrationText.ExistingRepositoryNote`); then stars/following, gists, make everything private.
+   Step pattern: see `MigrationReleasesStep` (runners in, report lines out, tests with `FakeToolRunner`).
 
 ## API for MIG-01
 - Accounts: `host.Gh.ListAccountRows()` -> `.Login`, `.IsActive`
