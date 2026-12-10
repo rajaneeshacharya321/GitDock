@@ -1,15 +1,10 @@
 # Progress log
 
-Top block "Now" is rewritten every slice; below it ONE line per slice, newest first.
-
-## Now
-
-- State: `green` (2026-12-10: `dotnet test GitDock.slnx` 393/393).
-- Phase 0: 0.1 done. **0.2 done (0.2a-0.2g).** All six pages are on the shell (`Pages/`), the sidebar is generated from `PageRegistry`, and `MainViewModel` is now `Shell/ShellViewModel`. The user looked at the UI (2026-12-05): slightly nicer, features still the old set; no bug reported.
-- Next: MIG-01 UI (Migrate page: From/To, Load repositories, All/None, forks/archived), then MIG-02 Core. "Use for this project" and "projects using it" wait for ProjectStore (0.4). Phase 0.3 after that.
-- Needs the user (not blocking): a screenshot of the pages; `[u]` stays until seen.
+ONE line per slice, newest first. The current state and next step are in `HANDOFF.md`.
 
 ## Log
+
+- 2026-12-10 docs: added `HANDOFF.md` (state, next step, MIG-01 API, page recipe, commands); `AGENTS.md` now starts from it. MIG-01 row text (`MigrationSource.Describe`) committed as 654d3cf, 394/394 tests. Rule change: the "Now" block moved to `HANDOFF.md`.
 
 - 2026-12-10 MIG-01 Core: `GhClient.GetToken` (token of one signed-in account, memory only) and `GhClient.CreateRunnerAs` (gh acts as that account through `GH_TOKEN` in the environment, never an argument); `MigrationSource` (`MigrationRepo`, `Load`, `Select`: owned repos only, forks/archived filters, sorted by name) with 7 new tests in `MigrationSourceTests.cs`. Picked up this uncommitted work from an earlier session and verified it. Build green, 393/393 tests. UI not wired yet.
 - 2026-12-08 ACC-04: `ToolVersions` (Core, with tests) and `GhClient.ReadVersion`; Setup card on the Accounts page replaces the sign-in card (Check again; one button: Sign in / Grant permissions / Sign in again). Card is read on "Check again", not automatically. Build green 0 warnings, 386/386 tests; not seen on screen (`[u]`). Not done: Install tools (0.5).

@@ -15,7 +15,8 @@ Today the rewrite has 6 of the 18 pages. What is left, item by item: `rewrite/do
 
 | You need | Open |
 |---|---|
-| Where we are, what is next, blockers, history | `rewrite/docs/progress-log.md` (top block "Now") |
+| Where we are, what is next, API and page recipe, commands | `rewrite/docs/HANDOFF.md` (read first) |
+| Blockers, history | `rewrite/docs/progress-log.md` (only if the handoff is not enough) |
 | Every feature: status, PowerShell source lines, upgrades | `rewrite/docs/feature-parity.md` (search by ID, e.g. `FLOW-04`) |
 | Order of work, slices, exit criteria, decisions, risks, real-world facts | `rewrite/docs/roadmap.md` |
 | Code structure and rules for new code | `rewrite/docs/architecture.md` |
@@ -25,11 +26,12 @@ Today the rewrite has 6 of the 18 pages. What is left, item by item: `rewrite/do
 
 ## Start of a session
 
-1. Read this file and the "Now" block of `rewrite/docs/progress-log.md`.
-2. If "Now" says `needs-run`, build and test first and fix what is red before anything new.
-3. Take the slice named under "Next" (otherwise the first open slice of the current phase in `roadmap.md`).
+1. Read this file and `rewrite/docs/HANDOFF.md`. Nothing else yet.
+2. If the handoff says `needs-run`, build and test first and fix what is red before anything new.
+3. Take the slice named under "Next" in the handoff (otherwise the first open slice of the current phase in `roadmap.md`).
 4. Open `feature-parity.md` only at the IDs of that slice, and read the PowerShell source lines it points to (`ps:NNNN` = line in `GitDock.ps1`).
 5. Uncommitted changes you did not make: look at `git diff` first. Never discard someone else's work; note it in the log.
+6. Save usage: never list a whole folder tree (`bin/` and `obj/` are huge). Search by name or text, and read only the lines you need.
 
 ## The loop (one slice at a time)
 
@@ -38,11 +40,12 @@ Today the rewrite has 6 of the 18 pages. What is left, item by item: `rewrite/do
 3. **UI** follows `design-system.md` and `architecture.md`. No logic in code-behind; buttons are commands from the action registry.
 4. **Verify** with the highest rung you have:
    1. A shell is available: `dotnet build` and `dotnet test` on `rewrite/GitDock.slnx`. Zero warnings.
-   2. No shell: run the editor diagnostics tool (e.g. `get_diagnostics`, errors only) on every C#/AXAML file you touched, then re-read your diff. Write `needs-run` in "Now".
+   2. No shell: run the editor diagnostics tool (e.g. `get_diagnostics`, errors only) on every C#/AXAML file you touched, then re-read your diff. Write `needs-run` under "State" in `HANDOFF.md`.
    Never write "tests pass" unless you ran them.
-5. **Record** (always, 2 minutes): set the item's status in `feature-parity.md`, add ONE line to the log, rewrite the "Now" block. Long reasoning goes in a commit message or a spec page, not in the log.
+5. **Record** (always, 2 minutes): set the item's status in `feature-parity.md` and add ONE line to the log. Long reasoning goes in a commit message or a spec page, not in the log.
 6. **Commit** if you can run git: one commit per slice on the current branch, message `<ID>: <what>`. Otherwise list the changed files in the log line so the user can commit.
-7. **Next slice** in the same turn (see Autonomy).
+7. **Hand off** after every commit, not at the end (the usage limit stops a session without warning): rewrite "State" and "Next" in `HANDOFF.md`, and add any pattern you had to read several files to learn. Commit it.
+8. **Next slice** in the same turn (see Autonomy).
 
 ## Status ladder (used in feature-parity.md)
 
