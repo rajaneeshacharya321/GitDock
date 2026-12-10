@@ -53,6 +53,7 @@ public sealed partial class MigrateViewModel : PageViewModel
     [NotifyCanExecuteChangedFor(nameof(LoadCommand))]
     [NotifyCanExecuteChangedFor(nameof(StartCommand))]
     [NotifyCanExecuteChangedFor(nameof(PlanCommand))]
+    [NotifyCanExecuteChangedFor(nameof(BackupCommand))]
     private string? _fromAccount;
 
     [ObservableProperty]
@@ -135,6 +136,8 @@ public sealed partial class MigrateViewModel : PageViewModel
     private bool CanTick() => !_host.IsBusy && Repositories.Count > 0;
 
     private bool CanStart() => !_host.IsBusy && FromAccount != null && ToAccount != null && Repositories.Count > 0;
+
+    private bool CanBackup() => !_host.IsBusy && FromAccount != null && Repositories.Count > 0;
 
     private MigrationOptions BuildOptions() => new()
     {
@@ -261,6 +264,68 @@ public sealed partial class MigrateViewModel : PageViewModel
         StatusText = "Stopping after the current step…";
     }
 
+    /// <summary>Saves a full mirror of each ticked repository of the From account to a folder on this PC. Only reads GitHub.</summary>
+    [RelayCommand(CanExecute = nameof(CanBackup))]
+    private async Task BackupAsync()
+    {
+        var from = FromAccount;
+        if (from == null) return;
+        if (!ClubClient.IsValidLogin(from))
+        {
+            StatusText = "The account name is not a valid GitHub user name.";
+            return;
+        }
+        var repos = Repositories.Where(r => r.IsChecked).Select(r => r.Repo).ToList();
+        if (repos.Count == 0)
+        {
+            StatusText = "Tick at least one repository.";
+            return;
+        }
+        var parent = await _host.Dialogs.PickFolderAsync("Where should the backups go? (one sub-folder per repository)");
+        if (parent == null) return;
+
+        using var cts = new CancellationTokenSource();
+        _cts = cts;
+        IsCopying = true;
+        StatusText = "Saving backups… press Stop to end it after the current repository.";
+        MigrationBackupResult? result = null;
+        try
+        {
+            await _host.RunJobAsync("Saving backups", () =>
+            {
+                var backup = new MigrationBackup(MigrationCodeStep.CreateGitRunnerAs(_host.Gh.GetToken(from)));
+                result = backup.Run(from, repos, parent, DateTimeOffset.Now,
+                    line => Dispatcher.UIThread.Post(() => _host.AddLog(line)), cts.Token);
+                return $"Backups: {result.Saved} saved, {result.Failed} failed. Folder: {result.Folder}";
+            });
+        }
+        finally
+        {
+            _cts = null;
+            IsCopying = false;
+        }
+
+        StatusText = result == null
+            ? "The backup did not run to the end. See the log."
+            : $"Backups: {result.Saved} saved, {result.Failed} failed" + (result.Cancelled ? ", stopped before the end." : ".");
+    }
+
+    /// <summary>Shows the folder with the reports of earlier copies.</summary>
+    [RelayCommand]
+    private void OpenReports()
+    {
+        var folder = MigrationStore.DefaultFolder();
+        try
+        {
+            Directory.CreateDirectory(folder);
+            _host.Launcher.OpenFolder(folder);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception)
+        {
+            StatusText = "Could not open the reports folder: " + ex.Message;
+        }
+    }
+
     private static void TryDeleteFolder(string folder)
     {
         try
@@ -353,6 +418,7 @@ public sealed partial class MigrateViewModel : PageViewModel
         TickNoneCommand.NotifyCanExecuteChanged();
         StartCommand.NotifyCanExecuteChanged();
         PlanCommand.NotifyCanExecuteChanged();
+        BackupCommand.NotifyCanExecuteChanged();
     }
 
     private void OnHostChanged(object? sender, PropertyChangedEventArgs e)

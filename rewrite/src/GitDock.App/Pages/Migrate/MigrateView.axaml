@@ -107,6 +107,10 @@
                     ToolTip.Tip="Asks once more, then copies the ticked repositories to the To account." />
             <Button Content="Stop" Command="{Binding StopCommand}"
                     ToolTip.Tip="Ends the copy after the current step. What was already copied stays on the new account." />
+            <Button Content="Backup to folder" Command="{Binding BackupCommand}"
+                    ToolTip.Tip="Saves a full copy of each ticked repository of the From account into a folder on this PC. Only reads GitHub; changes nothing there." />
+            <Button Content="Open reports" Command="{Binding OpenReportsCommand}"
+                    ToolTip.Tip="Shows the folder with the reports of earlier copies." />
           </StackPanel>
         </StackPanel>
       </Border>

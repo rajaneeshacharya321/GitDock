@@ -49,6 +49,13 @@ public sealed class WindowDialogService : IDialogService
             .InvokeAsync(() => ConfirmAsync(title, message, yesText))
             .GetAwaiter().GetResult();
 
+    public async Task<string?> PickFolderAsync(string title)
+    {
+        var folders = await _owner.StorageProvider.OpenFolderPickerAsync(
+            new Avalonia.Platform.Storage.FolderPickerOpenOptions { Title = title, AllowMultiple = false });
+        return folders.Count > 0 ? folders[0].Path.LocalPath : null;
+    }
+
     public void ShowText(string title, string text)
     {
         var box = new TextBox

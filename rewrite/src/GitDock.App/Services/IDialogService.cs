@@ -10,6 +10,9 @@ public interface IDialogService
     void ShowText(string title, string text);
     /// <summary>Asks a Yes/No question from a job's work thread and waits for the answer.</summary>
     bool ConfirmFromBackground(string title, string message, string yesText = "Yes");
+
+    /// <summary>Lets the person pick an existing folder. Null when they cancel.</summary>
+    Task<string?> PickFolderAsync(string title);
 }
 
 /// <summary>Used until a window supplies the real service: every question is answered No.</summary>
@@ -18,4 +21,5 @@ public sealed class DenyDialogService : IDialogService
     public Task<bool> ConfirmAsync(string title, string message, string yesText = "Yes") => Task.FromResult(false);
     public void ShowText(string title, string text) { }
     public bool ConfirmFromBackground(string title, string message, string yesText = "Yes") => false;
+    public Task<string?> PickFolderAsync(string title) => Task.FromResult<string?>(null);
 }
