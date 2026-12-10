@@ -4,6 +4,7 @@ ONE line per slice, newest first. The current state and next step are in `HANDOF
 
 ## Log
 
+- 2026-12-10 MIG-02 (code step): `MigrationCodeStep` creates the repository, mirrors code/branches/tags, verifies, sets default branch and topics; git token goes through `GIT_CONFIG_*` environment, not arguments. Build 0 warnings, 401/401. Not run against real GitHub.
 - 2026-12-10 MIG-01 UI: Migrate page wired (found uncommitted from an interrupted session; reviewed against ps:3478). Build 0 warnings, 394/394. `[u]`: not seen on screen.
 
 - 2026-12-10 docs: added `HANDOFF.md` (state, next step, MIG-01 API, page recipe, commands); `AGENTS.md` now starts from it. MIG-01 row text (`MigrationSource.Describe`) committed as 654d3cf, 394/394 tests. Rule change: the "Now" block moved to `HANDOFF.md`.

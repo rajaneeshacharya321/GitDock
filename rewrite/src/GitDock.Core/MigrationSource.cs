@@ -4,7 +4,16 @@ namespace GitDock.Core;
 
 /// <summary>One repository that can be copied to another account (MIG-01).</summary>
 public sealed record MigrationRepo(
-    string Name, bool IsPrivate, bool IsFork, bool IsArchived, long SizeKb, DateTimeOffset? PushedAt);
+    string Name, bool IsPrivate, bool IsFork, bool IsArchived, long SizeKb, DateTimeOffset? PushedAt)
+{
+    public string? Description { get; init; }
+    public string? Homepage { get; init; }
+    public string? DefaultBranch { get; init; }
+    public bool HasIssues { get; init; } = true;
+    public bool HasWiki { get; init; } = true;
+    public bool HasPages { get; init; }
+    public IReadOnlyList<string> Topics { get; init; } = Array.Empty<string>();
+}
 
 /// <summary>
 /// The repositories of the account to copy from. Ported from Get-SrcRepos and the "Load repositories"
@@ -55,6 +64,22 @@ public static class MigrationSource
         DateTimeOffset? pushed = item.TryGetProperty("pushed_at", out var d) && d.ValueKind == JsonValueKind.String
             && d.TryGetDateTimeOffset(out var when) ? when : null;
 
-        return new MigrationRepo(name, Flag("private"), Flag("fork"), Flag("archived"), size, pushed);
+        string? Text(string key) => item.TryGetProperty(key, out var p) && p.ValueKind == JsonValueKind.String
+            ? p.GetString()
+            : null;
+        var topics = item.TryGetProperty("topics", out var t) && t.ValueKind == JsonValueKind.Array
+            ? t.EnumerateArray().Select(x => x.GetString() ?? string.Empty).Where(x => x.Length > 0).ToList()
+            : new List<string>();
+
+        return new MigrationRepo(name, Flag("private"), Flag("fork"), Flag("archived"), size, pushed)
+        {
+            Description = Text("description"),
+            Homepage = Text("homepage"),
+            DefaultBranch = Text("default_branch"),
+            HasIssues = Flag("has_issues"),
+            HasWiki = Flag("has_wiki"),
+            HasPages = Flag("has_pages"),
+            Topics = topics,
+        };
     }
 }
