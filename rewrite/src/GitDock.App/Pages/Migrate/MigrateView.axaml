@@ -61,6 +61,55 @@
           </ListBox>
         </StackPanel>
       </Border>
+      <Border Classes="card">
+        <StackPanel Spacing="8">
+          <TextBlock Classes="cardTitle" Text="What to copy" />
+          <TextBlock Classes="muted" TextWrapping="Wrap"
+                     Text="The code with all branches, tags and history is always copied. Choose the extras." />
+          <WrapPanel Orientation="Horizontal">
+            <CheckBox Content="Wiki" IsChecked="{Binding CopyWiki}" IsEnabled="{Binding NotBusy}" Margin="0,0,16,0"
+                      ToolTip.Tip="Copies the wiki pages of repositories that have a wiki." />
+            <CheckBox Content="Releases and files" IsChecked="{Binding CopyReleases}" IsEnabled="{Binding NotBusy}" Margin="0,0,16,0"
+                      ToolTip.Tip="Copies releases with their files. They get today's date, the original date is written inside." />
+            <CheckBox Content="Labels" IsChecked="{Binding CopyLabels}" IsEnabled="{Binding NotBusy}" Margin="0,0,16,0"
+                      ToolTip.Tip="Copies the issue labels with their colours." />
+            <CheckBox Content="Actions variables" IsChecked="{Binding CopyVariables}" IsEnabled="{Binding NotBusy}" Margin="0,0,16,0"
+                      ToolTip.Tip="Copies the values of Actions variables. Secrets cannot be read, so they are never copied." />
+            <CheckBox Content="GitHub Pages" IsChecked="{Binding CopyPages}" IsEnabled="{Binding NotBusy}" Margin="0,0,16,0"
+                      ToolTip.Tip="Copies the Pages setting of repositories that use it." />
+            <CheckBox Content="Issues and comments" IsChecked="{Binding CopyIssues}" IsEnabled="{Binding NotBusy}" Margin="0,0,16,0"
+                      ToolTip.Tip="Creates the issues one by one on the new account. Slow, and can send notifications." />
+            <CheckBox Content="Pull requests (as records)" IsChecked="{Binding CopyPullRequests}" IsEnabled="{Binding NotBusy}" Margin="0,0,16,0"
+                      ToolTip.Tip="Creates closed records of the pull requests. Slow, and can send notifications." />
+            <CheckBox Content="Collaborators" IsChecked="{Binding CopyCollaborators}" IsEnabled="{Binding NotBusy}" Margin="0,0,16,0"
+                      ToolTip.Tip="Invites the same people to the new repositories. They get an email." />
+            <CheckBox Content="Stars and following" IsChecked="{Binding CopyStars}" IsEnabled="{Binding NotBusy}" Margin="0,0,16,0"
+                      ToolTip.Tip="The new account stars the same repositories and follows the same users. Once for the whole account." />
+            <CheckBox Content="Gists" IsChecked="{Binding CopyGists}" IsEnabled="{Binding NotBusy}" Margin="0,0,16,0"
+                      ToolTip.Tip="Copies the current content of the gists. Gists copied in an earlier run are skipped." />
+          </WrapPanel>
+          <CheckBox Content="Make every copy private" IsChecked="{Binding MakePrivate}" IsEnabled="{Binding NotBusy}"
+                    ToolTip.Tip="All new repositories are private, even those that are public on the old account." />
+          <CheckBox Content="If a repository already exists on the new account, overwrite it" IsChecked="{Binding Overwrite}"
+                    IsEnabled="{Binding NotBusy}"
+                    ToolTip.Tip="Off: such repositories are skipped. On: the old content is force-pushed over the existing one. Use with care." />
+        </StackPanel>
+      </Border>
+      <Border Classes="card">
+        <StackPanel Spacing="8">
+          <TextBlock Classes="cardTitle" Text="Copy" />
+          <TextBlock Classes="muted" TextWrapping="Wrap"
+                     Text="Nothing is deleted or changed on the From account. The copies are created on the To account." />
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Content="Show plan" Command="{Binding PlanCommand}"
+                    ToolTip.Tip="Shows what would be copied and what GitHub does not allow. Changes nothing." />
+            <Button Classes="primary" Content="Start copying" Command="{Binding StartCommand}"
+                    ToolTip.Tip="Asks once more, then copies the ticked repositories to the To account." />
+            <Button Content="Stop" Command="{Binding StopCommand}"
+                    ToolTip.Tip="Ends the copy after the current step. What was already copied stays on the new account." />
+          </StackPanel>
+        </StackPanel>
+      </Border>
     </StackPanel>
   </ScrollViewer>
 </UserControl>
