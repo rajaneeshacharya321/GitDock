@@ -1,0 +1,45 @@
+using System.Text.Json;
+
+namespace GitDock.Core;
+
+/// <summary>One repository that can be copied to another account (MIG-01).</summary>
+public sealed record MigrationRepo(
+    string Name, bool IsPrivate, bool IsFork, bool IsArchived, long SizeKb, DateTimeOffset? PushedAt);
+
+/// <summary>
+/// The repositories of the account to copy from. Ported from Get-SrcRepos and the "Load repositories"
+/// button of the PowerShell app. Read-only.
+/// </summary>
+public static class MigrationSource
+{
+    private const string Endpoint = "user/repos?affiliation=owner&per_page=100&sort=created&direction=asc";
+
+    /// <param name="asSource">A client signed in as <paramref name="login"/> (see <see cref="GhClient.CreateRunnerAs"/>).</param>
+    public static IReadOnlyList<MigrationRepo> Load(GhClient asSource, string login, bool includeForks, bool includeArchived)
+        => Select(asSource.ApiList(Endpoint), login, includeForks, includeArchived);
+
+    /// <summary>Keeps what <paramref name="login"/> owns, applies the two filters and sorts by name.</summary>
+    public static IReadOnlyList<MigrationRepo> Select(
+        IEnumerable<JsonElement> items, string login, bool includeForks, bool includeArchived)
+        => items
+            .Where(i => i.ValueKind == JsonValueKind.Object
+                && i.TryGetProperty("owner", out var o) && o.ValueKind == JsonValueKind.Object
+                && o.TryGetProperty("login", out var l)
+                && string.Equals(l.GetString(), login, StringComparison.OrdinalIgnoreCase))
+            .Select(Read)
+            .Where(r => (includeForks || !r.IsFork) && (includeArchived || !r.IsArchived))
+            .OrderBy(r => r.Name, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+    private static MigrationRepo Read(JsonElement item)
+    {
+        bool Flag(string name) => item.TryGetProperty(name, out var p) && p.ValueKind == JsonValueKind.True;
+
+        var name = item.TryGetProperty("name", out var n) ? n.GetString() ?? string.Empty : string.Empty;
+        var size = item.TryGetProperty("size", out var s) && s.ValueKind == JsonValueKind.Number ? s.GetInt64() : 0;
+        DateTimeOffset? pushed = item.TryGetProperty("pushed_at", out var d) && d.ValueKind == JsonValueKind.String
+            && d.TryGetDateTimeOffset(out var when) ? when : null;
+
+        return new MigrationRepo(name, Flag("private"), Flag("fork"), Flag("archived"), size, pushed);
+    }
+}

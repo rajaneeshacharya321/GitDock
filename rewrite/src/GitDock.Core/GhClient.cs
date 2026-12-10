@@ -150,6 +150,33 @@ public sealed class GhClient
     }
 
     /// <summary>
+    /// The stored token of one signed-in account, so work can be done as that account without switching.
+    /// Keep it in memory only: never log it or put it on a command line.
+    /// </summary>
+    public string GetToken(string login)
+    {
+        if (!ClubClient.IsValidLogin(login))
+            throw new ArgumentException($"\"{login}\" is not a GitHub user name.", nameof(login));
+        var r = Run("auth", "token", "--hostname", Host, "--user", login);
+        var token = r.Output.Trim();
+        if (!r.Succeeded || token.Length == 0)
+            throw new GitException($"Reading the sign-in of {login} (sign in to that account again)",
+                new GitResult(r.ExitCode, string.Empty, r.Error));
+        return token;
+    }
+
+    /// <summary>Like <see cref="CreateRunner"/>, but gh acts as the owner of <paramref name="token"/>
+    /// (passed in the environment, never as an argument).</summary>
+    public static GitRunner CreateRunnerAs(string token, string ghExe = "gh")
+        => new(ghExe, new Dictionary<string, string>
+        {
+            ["GH_PROMPT_DISABLED"] = "1",
+            ["NO_COLOR"] = "1",
+            ["GH_NO_UPDATE_NOTIFIER"] = "1",
+            ["GH_TOKEN"] = token,
+        });
+
+    /// <summary>
     /// The arguments for adding an account (<c>gh auth login</c> in the browser). It needs a visible window
     /// and a person, so the caller starts it through the platform seam; this only builds the arguments.
     /// <paramref name="extraScopes"/> are added to the everyday permissions, each once.
