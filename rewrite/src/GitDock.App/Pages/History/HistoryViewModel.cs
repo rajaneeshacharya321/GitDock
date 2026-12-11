@@ -38,6 +38,22 @@ public sealed partial class HistoryViewModel : PageViewModel
     [ObservableProperty]
     private string _tagName = "";
 
+    /// <summary>The commit picked in the commit table (used by Show commit, Revert, Cherry-pick and as the place for a new tag).</summary>
+    [ObservableProperty]
+    private CommitRow? _selectedCommit;
+
+    /// <summary>The name typed for a new tag.</summary>
+    [ObservableProperty]
+    private string _newTagName = "";
+
+    /// <summary>The message typed for a new tag (empty: the tag name is used).</summary>
+    [ObservableProperty]
+    private string _newTagMessage = "";
+
+    /// <summary>Send the new tag to GitHub right away.</summary>
+    [ObservableProperty]
+    private bool _sendNewTag = true;
+
     /// <summary>The last status or tag list that was asked for.</summary>
     [ObservableProperty]
     private string _output = "";
@@ -136,6 +152,57 @@ public sealed partial class HistoryViewModel : PageViewModel
     }
 
     [RelayCommand(CanExecute = nameof(CanRun))]
+    private async Task ShowCommitAsync()
+    {
+        var id = SelectedCommit?.Id;
+        if (id == null) { _host.AddLog("Select a commit in the list first."); return; }
+        string? text = null;
+        var ok = await _host.RunProjectJobAsync("Reading the commit", repo =>
+        {
+            text = new GitCommitActions(_host.Git, repo).ShowCommit(id);
+            return $"Commit {id} read.";
+        });
+        if (ok && text != null) Output = text;
+    }
+
+    [RelayCommand(CanExecute = nameof(CanRun))]
+    private async Task RevertAsync()
+    {
+        var c = SelectedCommit;
+        if (c == null) { _host.AddLog("Select a commit in the list first."); return; }
+        if (!await _host.Dialogs.ConfirmAsync($"Undo commit {c.Id}?",
+                $"A new commit is added that undoes '{c.Message}'. The old commit stays in the history.", "Undo commit")) return;
+        await ActOn("Undoing the commit", repo => new GitCommitActions(_host.Git, repo).Revert(c.Id), refresh: true);
+    }
+
+    [RelayCommand(CanExecute = nameof(CanRun))]
+    private async Task CherryPickAsync()
+    {
+        var c = SelectedCommit;
+        if (c == null) { _host.AddLog("Select a commit in the list first."); return; }
+        if (!await _host.Dialogs.ConfirmAsync($"Copy commit {c.Id} to this branch?",
+                $"The changes of '{c.Message}' are added to the branch you are on as a new commit.", "Copy commit")) return;
+        await ActOn("Copying the commit", repo => new GitCommitActions(_host.Git, repo).CherryPick(c.Id), refresh: true);
+    }
+
+    [RelayCommand(CanExecute = nameof(CanRun))]
+    private async Task CreateTagAsync()
+    {
+        var name = NewTagName;
+        var message = NewTagMessage;
+        var id = SelectedCommit?.Id;
+        var push = SendNewTag;
+        var created = false;
+        await ActOn("Creating the tag", repo =>
+        {
+            var r = new GitCommitActions(_host.Git, repo).CreateTag(name, message, id, push);
+            created = r.Ok;
+            return r;
+        }, refresh: false);
+        if (created) { NewTagName = ""; NewTagMessage = ""; }
+    }
+
+    [RelayCommand(CanExecute = nameof(CanRun))]
     private async Task ShowTagsAsync()
     {
         string? text = null;
@@ -173,12 +240,15 @@ public sealed partial class HistoryViewModel : PageViewModel
     }
 
     /// <summary>Runs one <see cref="GitBranchActions"/> call as a job and logs its plain sentence. With <paramref name="refresh"/> the branch list and commit table are re-read afterwards.</summary>
-    private async Task Act(string title, Func<GitBranchActions, BranchResult> action, bool refresh = false)
+    private Task Act(string title, Func<GitBranchActions, BranchResult> action, bool refresh = false)
+        => ActOn(title, repo => action(new GitBranchActions(_host.Git, repo)), refresh);
+
+    private async Task ActOn(string title, Func<GitRepo, BranchResult> work, bool refresh)
     {
         Snapshot? snap = null;
         var ran = await _host.RunProjectJobAsync(title, repo =>
         {
-            var result = action(new GitBranchActions(_host.Git, repo));
+            var result = work(repo);
             if (refresh) snap = Snapshot.Read(repo, _host);
             return result.Message;
         });
@@ -221,6 +291,10 @@ public sealed partial class HistoryViewModel : PageViewModel
         MergeCommand.NotifyCanExecuteChanged();
         DeleteBranchCommand.NotifyCanExecuteChanged();
         ShowTagsCommand.NotifyCanExecuteChanged();
+        ShowCommitCommand.NotifyCanExecuteChanged();
+        RevertCommand.NotifyCanExecuteChanged();
+        CherryPickCommand.NotifyCanExecuteChanged();
+        CreateTagCommand.NotifyCanExecuteChanged();
         PushAllTagsCommand.NotifyCanExecuteChanged();
         DeleteTagCommand.NotifyCanExecuteChanged();
     }
