@@ -1,0 +1,41 @@
+name: Build APK
+on:
+  push:
+    branches: ['**']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Use the committed debug key (if there is one)
+        run: |
+          for f in debug.keystore app/debug.keystore; do
+            if [ -f "$f" ]; then
+              mkdir -p ~/.android
+              cp "$f" ~/.android/debug.keystore
+              echo "Using $f"
+              break
+            fi
+          done
+
+      - name: Build
+        run: chmod +x gradlew && ./gradlew assembleDebug --no-daemon
+
+      - name: Keep the APK as a workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: my-app-apk
+          path: '**/build/outputs/apk/**/*.apk'

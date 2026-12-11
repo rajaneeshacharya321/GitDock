@@ -6,4 +6,8 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
+  <ItemGroup>
+    <EmbeddedResource Include="Templates\android-build.yml" LogicalName="android-build.yml" />
+  </ItemGroup>
+
 </Project>

@@ -3,7 +3,8 @@
 Read this after `AGENTS.md`. Open other files only when the task needs them. Rewrite the "State" and "Next" parts after every commit. Keep this file under 60 lines.
 
 ## State
-- Last code commit: BUILD-13. `dotnet test` 590/590 on 2026-12-11. Phase 3 (Commit & Build) has started: BUILD-12 (`GitIgnoreTemplates`) and BUILD-13 (`StarterFiles`) are `[c]`.
+- Last code commit: BUILD-14. `dotnet test` 608/608 on 2026-12-11. Phase 3 (Commit & Build) has started: BUILD-12 (`GitIgnoreTemplates`) and BUILD-13 (`StarterFiles`),
+  BUILD-14 (`AndroidWorkflow.Prepare` -> `WorkflowPlan(Ok, Type, FileName, Message)`; `Type` may switch to `ExistingWorkflow`) are `[c]`.
 - Phase 2 (History) is done to `[u]`: HIST-01..06 wired. None seen on screen.
 - HIST-05/06: Core `GitStashActions` (`Stash`, `Pop`), `GitResetActions.ResetHard(id, typedWord)`. Level-3 pattern on the
   History page: TextBox + `Classes="danger"` button, `CanExecute` needs the typed word, cleared when the pick changes.
@@ -17,7 +18,7 @@ Read this after `AGENTS.md`. Open other files only when the task needs them. Rew
 - `rewrite/r.log` is an untracked build log. Leave it alone and do not commit it.
 
 ## Next
-1. Phase 3 (Commit & Build, `BUILD-*`), Core first. BUILD-12 and BUILD-13 are done in Core. Next: BUILD-14 (Android workflow template, ps:1251, as an embedded resource), then BUILD-16's missing rebase pull and BUILD-17 (wait for run).
+1. Phase 3 (Commit & Build, `BUILD-*`), Core first. BUILD-12..14 are done in Core. Next: BUILD-16's missing rebase pull and BUILD-17 (wait for run).
 
 ## API for MIG-01
 - Accounts: `host.Gh.ListAccountRows()` -> `.Login`, `.IsActive`
