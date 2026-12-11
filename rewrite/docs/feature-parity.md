@@ -76,7 +76,7 @@ Nothing is `[x]` yet, because nothing has been seen on screen by the user or run
 | HIST-03 | Commit table (last 80: id, date, author, message) | [u] | P0 | ps:1745 | Gap: not seen on screen |
 | HIST-04 | Diff, Revert, Cherry-pick, Tag (annotated, optional push) | [u] | P0 | ps:343 | Gap: not seen on screen, not run against real GitHub (tag push) |
 | HIST-05 | Stash (incl. untracked), Pop stash | [u] | P0 | ps:343 | Gap: not seen on screen |
-| HIST-06 | Reset hard (type RESET, safety branch first) | [ ] | P0 | ps:343 | danger level 3 |
+| HIST-06 | Reset hard (type RESET, safety branch first) | [u] | P0 | ps:343 | danger level 3. Gap: not seen on screen |
 
 ## REPO / ACT / REL / ISS / GIST / SET / EXP - GitHub tools (Phase 4)
 

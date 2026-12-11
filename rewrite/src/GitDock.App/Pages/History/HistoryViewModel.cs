@@ -42,6 +42,30 @@ public sealed partial class HistoryViewModel : PageViewModel
     [ObservableProperty]
     private CommitRow? _selectedCommit;
 
+    /// <summary>The word typed to unlock Reset hard.</summary>
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(ResetHardCommand))]
+    private string _resetWord = "";
+
+    /// <summary>A word typed for one commit must not unlock the reset of another.</summary>
+    partial void OnSelectedCommitChanged(CommitRow? value)
+    {
+        ResetWord = "";
+        ResetHardCommand.NotifyCanExecuteChanged();
+    }
+
+    private bool CanReset() => CanRun() && SelectedCommit != null && ResetWord == GitResetActions.ConfirmWord;
+
+    [RelayCommand(CanExecute = nameof(CanReset))]
+    private async Task ResetHardAsync()
+    {
+        var id = SelectedCommit?.Id;
+        var word = ResetWord;
+        if (id == null) return;
+        ResetWord = "";
+        await ActOn("Resetting the project", repo => new GitResetActions(_host.Git, repo).ResetHard(id, word), refresh: true);
+    }
+
     /// <summary>The name typed for a new tag.</summary>
     [ObservableProperty]
     private string _newTagName = "";
@@ -302,6 +326,7 @@ public sealed partial class HistoryViewModel : PageViewModel
         ShowCommitCommand.NotifyCanExecuteChanged();
         RevertCommand.NotifyCanExecuteChanged();
         CherryPickCommand.NotifyCanExecuteChanged();
+        ResetHardCommand.NotifyCanExecuteChanged();
         StashCommand.NotifyCanExecuteChanged();
         PopStashCommand.NotifyCanExecuteChanged();
         CreateTagCommand.NotifyCanExecuteChanged();
