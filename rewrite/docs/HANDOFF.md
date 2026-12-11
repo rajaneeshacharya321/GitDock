@@ -3,7 +3,7 @@
 Read this after `AGENTS.md`. Open other files only when the task needs them. Rewrite the "State" and "Next" parts after every commit. Keep this file under 60 lines.
 
 ## State
-- Last code commit: the HIST-06 commit. `dotnet test` 548/548, build 0 warnings, on 2026-12-11.
+- Last code commit: BUILD-12. `dotnet test` 569/569 on 2026-12-11. Phase 3 (Commit & Build) has started: BUILD-12 is `[c]` (`GitIgnoreTemplates`).
 - Phase 2 (History) is done to `[u]`: HIST-01..06 wired. None seen on screen.
 - HIST-05/06: Core `GitStashActions` (`Stash`, `Pop`), `GitResetActions.ResetHard(id, typedWord)`. Level-3 pattern on the
   History page: TextBox + `Classes="danger"` button, `CanExecute` needs the typed word, cleared when the pick changes.
@@ -17,9 +17,7 @@ Read this after `AGENTS.md`. Open other files only when the task needs them. Rew
 - `rewrite/r.log` is an untracked build log. Leave it alone and do not commit it.
 
 ## Next
-1. Phase 3 (Commit & Build, `BUILD-*`), Core first. Start with BUILD-12: `.gitignore` by project kind
-   (Android, Node, C/C++, Python, general), port of ps:1228, with tests.
-2. After that: BUILD-13 (starter README + MIT LICENSE, ps:2074).
+1. Phase 3 (Commit & Build, `BUILD-*`), Core first. BUILD-12 is done (`GitIgnoreTemplates.EnsureExists`). Next: BUILD-13 (starter README + MIT LICENSE, ps:2074), then BUILD-14 (workflow template).
 
 ## API for MIG-01
 - Accounts: `host.Gh.ListAccountRows()` -> `.Login`, `.IsActive`

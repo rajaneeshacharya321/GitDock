@@ -4,6 +4,8 @@ ONE line per slice, newest first. The current state and next step are in `HANDOF
 
 ## Log
 
+- 2026-12-11 BUILD-12: Core `GitIgnoreTemplates` (`Detect`, `Lines`, `Content`, `EnsureExists`, `CreatedMessage`) + 21 tests. Same order as ps:1228 (Android, Node, C/C++, Python); top folder only; LF, no BOM; never overwrites. `dotnet test` 569/569. UI not wired (the Commit page will call `EnsureExists`).
+
 - 2026-12-11 HIST-06: `GitResetActions.ResetHard` (safety branch `gitdock-backup-*` first) + 7 test cases; danger button on the History page, enabled only after typing RESET. Build 0 warnings, 548/548. Not seen on screen.
 - 2026-12-11 HIST-05: `GitStashActions` (stash with new files, pop; a clashing pop keeps the stash) + 5 tests, and two buttons on the History page. Build 0 warnings, 541/541. Not seen on screen.
 - 2026-12-11 HIST-04 (page): History page can pick a commit and Show commit (Result box), Undo (revert) and Copy to this branch (cherry-pick), both with Yes/No confirm, and a new-tag form (name, message, send to GitHub, on the picked commit or HEAD). Also `Watermark` -> `PlaceholderText` on this page. Build 0 warnings, 536/536. Not seen on screen.
