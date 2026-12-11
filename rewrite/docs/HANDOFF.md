@@ -3,7 +3,9 @@
 Read this after `AGENTS.md`. Open other files only when the task needs them. Rewrite the "State" and "Next" parts after every commit. Keep this file under 60 lines.
 
 ## State
-- Last code commit: 2e44bd4 (HIST-03 table on the History page). `dotnet test` 517/517, build 0 warnings, on 2026-12-11.
+- Last code commit: efcf0be (HIST-04 Core: `GitCommitActions` + tests). `dotnet test` 536/536, build 0 warnings, on 2026-12-11.
+- HIST-04 is `[c]`: `GitCommitActions(GitRunner, GitRepo)`: `ShowCommit(id)` (text; throws `ArgumentException` on a bad id), `Revert(id)`, `CherryPick(id)`,
+  `CreateTag(name, message, id?, push)` -> `BranchResult`. No buttons yet.
 - HIST-03 is `[u]`: `GitHistory(GitRunner, GitRepo).Recent(80)` -> `CommitRow(Id, Date, Author, Message)`, shown in the "Recent commits" card. The page reads branches + commits together (`Snapshot`); actions that change history call `Act(..., refresh: true)`.
 - HIST-01 and HIST-02 are `[u]`: Core `GitBranchActions(GitRunner, GitRepo)` -> `BranchResult(Ok, Message)` (bc695da) and the page
   `Pages/History/HistoryViewModel` + `HistoryView` (section WORK, id `history`, needs a project). Not seen on screen, not run against real GitHub.
@@ -13,8 +15,9 @@ Read this after `AGENTS.md`. Open other files only when the task needs them. Rew
 - `rewrite/r.log` is an untracked build log. Leave it alone and do not commit it.
 
 ## Next
-1. HIST-04: diff, revert, cherry-pick, annotated tag with optional push (PowerShell handlers around ps:343 and the click handlers near
-   ps:2889-3318). Needs a commit picked in the commit table (add `SelectedCommit` to `HistoryViewModel`). Core first, then buttons.
+1. HIST-04 UI on the History page: `SelectedCommit` (bind the commit table's `SelectedItem`), buttons Show commit (text into the
+   Result box), Revert and Cherry-pick (Yes/No confirm naming the id), Tag form (name, message, "send to GitHub" checkbox, Create).
+   Refresh with `Act(..., refresh: true)` after revert and cherry-pick. Then set HIST-04 to `[u]`.
 2. After that: HIST-05 (stash incl. untracked, pop), HIST-06 (reset hard, type RESET, safety branch first, danger level 3).
 
 ## API for MIG-01
