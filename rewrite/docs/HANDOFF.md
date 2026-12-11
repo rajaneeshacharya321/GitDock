@@ -3,8 +3,11 @@
 Read this after `AGENTS.md`. Open other files only when the task needs them. Rewrite the "State" and "Next" parts after every commit. Keep this file under 60 lines.
 
 ## State
-- Last code commit: 557e192 (HIST-04 on the History page). `dotnet test` 536/536, build 0 warnings, on 2026-12-11.
-- HIST-04 is `[u]`: `GitCommitActions` wired (`SelectedCommit`, Show/Revert/Cherry-pick buttons, new-tag form).
+- Last code commit: the HIST-06 commit. `dotnet test` 548/548, build 0 warnings, on 2026-12-11.
+- Phase 2 (History) is done to `[u]`: HIST-01..06 wired. None seen on screen.
+- HIST-05/06: Core `GitStashActions` (`Stash`, `Pop`), `GitResetActions.ResetHard(id, typedWord)`. Level-3 pattern on the
+  History page: TextBox + `Classes="danger"` button, `CanExecute` needs the typed word, cleared when the pick changes.
+- HIST-04: `GitCommitActions` wired (`SelectedCommit`, Show/Revert/Cherry-pick buttons, new-tag form).
 - HIST-03 is `[u]`: `GitHistory(GitRunner, GitRepo).Recent(80)` -> `CommitRow(Id, Date, Author, Message)`, shown in the "Recent commits" card. The page reads branches + commits together (`Snapshot`); actions that change history call `Act(..., refresh: true)`.
 - HIST-01 and HIST-02 are `[u]`: Core `GitBranchActions(GitRunner, GitRepo)` -> `BranchResult(Ok, Message)` (bc695da) and the page
   `Pages/History/HistoryViewModel` + `HistoryView` (section WORK, id `history`, needs a project). Not seen on screen, not run against real GitHub.
@@ -14,8 +17,9 @@ Read this after `AGENTS.md`. Open other files only when the task needs them. Rew
 - `rewrite/r.log` is an untracked build log. Leave it alone and do not commit it.
 
 ## Next
-1. HIST-05 (stash incl. untracked, pop).
-2. After that: HIST-06 (reset hard, type RESET, safety branch first, danger level 3).
+1. Phase 3 (Commit & Build, `BUILD-*`), Core first. Start with BUILD-12: `.gitignore` by project kind
+   (Android, Node, C/C++, Python, general), port of ps:1228, with tests.
+2. After that: BUILD-13 (starter README + MIT LICENSE, ps:2074).
 
 ## API for MIG-01
 - Accounts: `host.Gh.ListAccountRows()` -> `.Login`, `.IsActive`
