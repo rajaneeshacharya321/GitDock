@@ -3,18 +3,17 @@
 Read this after `AGENTS.md`. Open other files only when the task needs them. Rewrite the "State" and "Next" parts after every commit. Keep this file under 60 lines.
 
 ## State
-- Last code commit: 2de4107 (MIG-03 backup + open reports). `dotnet test` 486/486, build 0 warnings, on 2026-12-10.
-- Phase 7 (Migrate) is done to `[u]`: MIG-01, MIG-02, MIG-03 are wired on the Migrate page (copy options, Show plan, Start/Stop,
-  report, Backup to folder, Open reports). Core steps are in `Migration*Step`, orchestration in `MigrationRun`, backup in
-  `MigrationBackup`; shared text helpers in `MigrationText`. Nothing here was run against real GitHub or seen on screen.
+- Last code commit: bc695da (HIST-01/02 Core: `GitBranchActions` + tests). `dotnet test` 513/513, build 0 warnings, on 2026-12-11.
+- HIST-01 and HIST-02 are `[c]`: Core + tests done, no page yet. `GitBranchActions(GitRunner, GitRepo)` returns `BranchResult(Ok, Message)`;
+  methods: StatusText, Fetch, Pull, Push, UndoLastCommit, Checkout, NewBranch, Merge, DeleteBranch, TagsText, PushAllTags, DeleteTag.
+- Phase 7 (Migrate) is done to `[u]` (MIG-01..03 wired). Nothing there was run against real GitHub or seen on screen.
 - Gap left in MIG-03: a list of past reports inside the app (now "Open reports" opens the folder only).
 - `rewrite/r.log` is an untracked build log. Leave it alone and do not commit it.
 
 ## Next
-1. Phase 2, History & Branches (`HIST-01`, `HIST-02` first; PowerShell source ps:343, 1745 in `GitDock.ps1`). Core first in
-   `GitDock.Core` (branch, fetch/pull/push, undo last commit) with xUnit tests on a real temp repo, then the page. Open
-   `feature-parity.md` only at the HIST IDs. Order after that: HIST-03 (commit table), HIST-04..06.
-   The user may prefer another phase (roadmap says phases 2-6 can be reordered); this is the default.
+1. Wire the History & Branches page for HIST-01/02 (UI only, Core is done). Page recipe below; confirm dialogs for Merge, Delete branch,
+   Delete tag and Undo last commit (danger levels in `design-system.md`). Then set HIST-01/02 to `[u]`.
+2. After that: HIST-03 (commit table, ps:1745), then HIST-04..06.
 
 ## API for MIG-01
 - Accounts: `host.Gh.ListAccountRows()` -> `.Login`, `.IsActive`
