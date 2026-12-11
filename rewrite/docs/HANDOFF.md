@@ -3,17 +3,18 @@
 Read this after `AGENTS.md`. Open other files only when the task needs them. Rewrite the "State" and "Next" parts after every commit. Keep this file under 60 lines.
 
 ## State
-- Last code commit: bc695da (HIST-01/02 Core: `GitBranchActions` + tests). `dotnet test` 513/513, build 0 warnings, on 2026-12-11.
-- HIST-01 and HIST-02 are `[c]`: Core + tests done, no page yet. `GitBranchActions(GitRunner, GitRepo)` returns `BranchResult(Ok, Message)`;
-  methods: StatusText, Fetch, Pull, Push, UndoLastCommit, Checkout, NewBranch, Merge, DeleteBranch, TagsText, PushAllTags, DeleteTag.
+- Last code commit: 40d92ba (HIST-01/02 page wired). `dotnet test` 513/513, build 0 warnings, on 2026-12-11.
+- HIST-01 and HIST-02 are `[u]`: Core `GitBranchActions(GitRunner, GitRepo)` -> `BranchResult(Ok, Message)` (bc695da) and the page
+  `Pages/History/HistoryViewModel` + `HistoryView` (section WORK, id `history`, needs a project). Not seen on screen, not run against real GitHub.
+  Pattern for page actions: `Act(title, a => a.Method(...), refreshBranches)` runs one `GitBranchActions` call via `RunProjectJobAsync`.
 - Phase 7 (Migrate) is done to `[u]` (MIG-01..03 wired). Nothing there was run against real GitHub or seen on screen.
 - Gap left in MIG-03: a list of past reports inside the app (now "Open reports" opens the folder only).
 - `rewrite/r.log` is an untracked build log. Leave it alone and do not commit it.
 
 ## Next
-1. Wire the History & Branches page for HIST-01/02 (UI only, Core is done). Page recipe below; confirm dialogs for Merge, Delete branch,
-   Delete tag and Undo last commit (danger levels in `design-system.md`). Then set HIST-01/02 to `[u]`.
-2. After that: HIST-03 (commit table, ps:1745), then HIST-04..06.
+1. HIST-03: commit table on the History page (last 80 commits: id, date, author, message; ps:1745). Core first (a log reader with
+   xUnit tests on a real temp repo), then a list on `HistoryView`. Open `feature-parity.md` only at the HIST IDs.
+2. After that: HIST-04 (diff, revert, cherry-pick, tag), HIST-05 (stash), HIST-06 (reset hard, danger level 3).
 
 ## API for MIG-01
 - Accounts: `host.Gh.ListAccountRows()` -> `.Login`, `.IsActive`
