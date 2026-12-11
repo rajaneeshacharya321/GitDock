@@ -3,7 +3,9 @@
 Read this after `AGENTS.md`. Open other files only when the task needs them. Rewrite the "State" and "Next" parts after every commit. Keep this file under 60 lines.
 
 ## State
-- Last code commit: BUILD-10 (`RepoLink`). `dotnet test` 688/688 on 2026-12-11.
+- Last code commit: BUILD-11 (`ZipMirror`). `dotnet test` 702/702 on 2026-12-11.
+- BUILD-11 is `[c]`: `ZipMirror.Apply(zipPath, destination)` -> `MirrorResult(Ok, Message, Lines)`; log `Lines`, stop when `!Ok`. Unwraps single top folders
+  (not app/src/lib/docs), mirrors into the folder, leaves `.git` alone, and keeps an existing `debug.keystore` / `app/debug.keystore`.
 - BUILD-10 is `[c]`: `new RepoLink(git, gh).Ensure(folder, repo, login, userId, isPrivate)` -> `RepoLinkResult(Ok, Message, Repo, Kind, Lines)`;
   log `Lines`, stop when `!Ok`, use `Repo` (the repo actually linked, may differ from what was typed). Repo text starting with `-` is refused. Phase 3 (Commit & Build) has started: BUILD-12 (`GitIgnoreTemplates`) and BUILD-13 (`StarterFiles`),
   BUILD-14 (`AndroidWorkflow.Prepare` -> `WorkflowPlan(Ok, Type, FileName, Message)`; `Type` may switch to `ExistingWorkflow`) are `[c]`.
@@ -28,7 +30,7 @@ Read this after `AGENTS.md`. Open other files only when the task needs them. Rew
 - `rewrite/r.log` is an untracked build log. Leave it alone and do not commit it.
 
 ## Next
-1. Phase 3 (Commit & Build, `BUILD-*`), Core first. BUILD-02..05, 10, 12..19 are done in Core. Next: BUILD-11 in Core (ZIP unwrap + managed mirror keeping the signing key), then wire the page (BUILD-01, 06..08).
+1. Phase 3 (Commit & Build, `BUILD-*`). All Core pieces are done (BUILD-02..05, 10..19). Next: wire the page (BUILD-01, 06..08), then BUILD-09 checks.
 
 ## API for MIG-01
 - Accounts: `host.Gh.ListAccountRows()` -> `.Login`, `.IsActive`
