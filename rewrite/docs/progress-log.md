@@ -4,6 +4,7 @@ ONE line per slice, newest first. The current state and next step are in `HANDOF
 
 ## Log
 
+- 2026-12-11 BUILD-05: Core `SigningKey` (`FindKeytool`, `KeyPath`, `Create`; ps:2576-2592): debug keystore via keytool at `app/debug.keystore` (or top folder), an existing key is kept and never replaced, a missing keytool gives an install hint. Found uncommitted from an earlier session; verified. 651/651.
 - 2026-12-11 BUILD-02 + BUILD-03: Core `PreCommand` (cmd.exe script on Windows, `sh -c` elsewhere, 10 min limit, first 15 lines kept) and `AndroidApp` (`FindMain`, `SetName`, `EscapeResource`; also matches `alias(libs.plugins.android.application)`). 644/644, 0 warnings.
 - 2026-12-11 BUILD-19: Core `PhoneInstaller` (adb install with signature hint). 629/629, 0 warnings.
 - 2026-12-11 BUILD-18: Core `BuildArtifacts` (download, APKs to GitDock Builds, other files per run). 625/625, 0 warnings.
