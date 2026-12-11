@@ -3,7 +3,9 @@
 Read this after `AGENTS.md`. Open other files only when the task needs them. Rewrite the "State" and "Next" parts after every commit. Keep this file under 60 lines.
 
 ## State
-- Last code commit: BUILD-11 (`ZipMirror`). `dotnet test` 702/702 on 2026-12-11.
+- Last code commit: BUILD-01 Core (`BuildSource`). `dotnet test` 724/724 on 2026-12-11.
+- BUILD-01 Core is `[c]`: `BuildSource.Inspect(source, typedRepo, currentType, currentWorkflow, remoteUrl?)` -> `SourceInfo(IsZip, IsAndroid, Repo, Workflows, Type, Workflow)` or null
+  (fill the form from it when the source box changes; pass `path => repo origin url` for a folder). `BuildSource.WorkFolder(source, repo, workRoot)` is the folder the work happens in. `SafeName`, `RepoFromRemoteUrl`.
 - BUILD-11 is `[c]`: `ZipMirror.Apply(zipPath, destination)` -> `MirrorResult(Ok, Message, Lines)`; log `Lines`, stop when `!Ok`. Unwraps single top folders
   (not app/src/lib/docs), mirrors into the folder, leaves `.git` alone, and keeps an existing `debug.keystore` / `app/debug.keystore`.
 - BUILD-10 is `[c]`: `new RepoLink(git, gh).Ensure(folder, repo, login, userId, isPrivate)` -> `RepoLinkResult(Ok, Message, Repo, Kind, Lines)`;

@@ -4,6 +4,7 @@ ONE line per slice, newest first. The current state and next step are in `HANDOF
 
 ## Log
 
+- 2026-12-11 BUILD-01 (Core part): `BuildSource` (`Inspect` of a folder or ZIP -> Android? workflows, repo from origin or name, build type and workflow to pick; `SafeName`, `RepoFromName`, `RepoFromRemoteUrl`, `WorkFolder`; ps:768, 1036, 1045-1077, 1405). A ZIP is read without unpacking. 724/724, 0 warnings. Page not wired.
 - 2026-12-11 BUILD-04: Core `LogoIcons` (`Read`, `Fit`, `Render`, `Apply`; ps:912-940, 1199-1217) with SkiaSharp 3.119.4: ic_launcher + ic_launcher_round as PNG at every density the app already has (old .webp removed), crop-to-fill or fit with transparent bars, one xxxhdpi icon when the app has none, adaptive-icon note. Found uncommitted from an earlier session; one test failed because SkiaSharp 3 throws `ArgumentNullException` (codec) on non-image bytes instead of returning null: `Read` now catches it. 665/665. Preview not wired.
 - 2026-12-11 BUILD-05: Core `SigningKey` (`FindKeytool`, `KeyPath`, `Create`; ps:2576-2592): debug keystore via keytool at `app/debug.keystore` (or top folder), an existing key is kept and never replaced, a missing keytool gives an install hint. Found uncommitted from an earlier session; verified. 651/651.
 - 2026-12-11 BUILD-02 + BUILD-03: Core `PreCommand` (cmd.exe script on Windows, `sh -c` elsewhere, 10 min limit, first 15 lines kept) and `AndroidApp` (`FindMain`, `SetName`, `EscapeResource`; also matches `alias(libs.plugins.android.application)`). 644/644, 0 warnings.

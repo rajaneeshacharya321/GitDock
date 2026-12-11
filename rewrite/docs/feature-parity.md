@@ -47,7 +47,7 @@ Nothing is `[x]` yet, because nothing has been seen on screen by the user or run
 
 | ID | Feature | St | Pri | PS | Gap / upgrade |
 |---|---|---|---|---|---|
-| BUILD-01 | Project card: source folder or ZIP, repo (name or owner/name, validated), private-if-new, branch label, commit message (default "Update <date>") | [ ] | P0 | ps:224, 1045 | detect Android project and workflows; repo from origin; name from folder/ZIP |
+| BUILD-01 | Project card: source folder or ZIP, repo (name or owner/name, validated), private-if-new, branch label, commit message (default "Update <date>") | [c] | P0 | ps:224, 1045 | detect Android project and workflows; repo from origin; name from folder/ZIP. `BuildSource.Inspect(source, typedRepo, type, workflow, remoteUrl)` -> `SourceInfo`; `WorkFolder`, `SafeName`. Gap: UI card; default message "Update <date>" and branch label still to do |
 | BUILD-02 | Run command inside the project before commit | [c] | P0 | ps:1219 | `PreCommand(shell).Run(cmd, folder)`; Gap: UI, log of its lines |
 | BUILD-03 | Android app name | [c] | P0 | ps:1172 | `AndroidApp.FindMain/SetName`; also finds the version-catalog plugin form; Gap: UI field |
 | BUILD-04 | Logo -> ic_launcher + round at every density, preview, crop-to-fill, adaptive-icon warning | [c] | P0 | ps:912-940 | `LogoIcons.Apply(folder, logo, crop)` -> `IconResult(Ok, Message, Written, Note)`; Gap: UI field, preview, crop box |
