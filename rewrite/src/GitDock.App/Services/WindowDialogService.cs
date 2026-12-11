@@ -56,6 +56,21 @@ public sealed class WindowDialogService : IDialogService
         return folders.Count > 0 ? folders[0].Path.LocalPath : null;
     }
 
+    public async Task<string?> PickFileAsync(string title, params string[] extensions)
+    {
+        var options = new Avalonia.Platform.Storage.FilePickerOpenOptions { Title = title, AllowMultiple = false };
+        if (extensions.Length > 0)
+            options.FileTypeFilter = new[]
+            {
+                new Avalonia.Platform.Storage.FilePickerFileType(string.Join(", ", extensions))
+                {
+                    Patterns = extensions.Select(e => "*." + e.TrimStart('.')).ToList(),
+                },
+            };
+        var files = await _owner.StorageProvider.OpenFilePickerAsync(options);
+        return files.Count > 0 ? files[0].Path.LocalPath : null;
+    }
+
     public void ShowText(string title, string text)
     {
         var box = new TextBox

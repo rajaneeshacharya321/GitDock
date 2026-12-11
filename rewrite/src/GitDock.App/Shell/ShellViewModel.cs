@@ -241,6 +241,29 @@ public sealed class ShellViewModel : ObservableBase, IShellHost
     /// <summary>Runs slow work as one job (see <see cref="IShellHost.RunJobAsync"/>).</summary>
     public Task<bool> RunJobAsync(string title, Func<string> work) => RunCoreAsync(title, work);
 
+    private CancellationTokenSource? _cts;
+
+    /// <inheritdoc />
+    public bool CanCancel => _cts != null;
+
+    /// <inheritdoc />
+    public void CancelJob() => _cts?.Cancel();
+
+    /// <inheritdoc />
+    public async Task<bool> RunCancellableJobAsync(string title, Func<CancellationToken, string> work)
+    {
+        if (IsBusy) return false;
+        using var cts = new CancellationTokenSource();
+        _cts = cts;
+        OnPropertyChanged(nameof(CanCancel));
+        try { return await RunCoreAsync(title, () => work(cts.Token)); }
+        finally
+        {
+            _cts = null;
+            OnPropertyChanged(nameof(CanCancel));
+        }
+    }
+
     private Task RunAsync(string what, Func<GitRepo, string> work)
     {
         var repo = _repo;
@@ -261,6 +284,7 @@ public sealed class ShellViewModel : ObservableBase, IShellHost
             AddLog(message);
             ok = true;
         }
+        catch (OperationCanceledException) { AddLog("Cancelled."); }
         catch (GitException ex) { AddLog(ex.Message); }
         catch (Exception ex) { AddLog($"{what} failed: {ex.Message}"); }
         finally

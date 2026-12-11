@@ -13,6 +13,9 @@ public interface IDialogService
 
     /// <summary>Lets the person pick an existing folder. Null when they cancel.</summary>
     Task<string?> PickFolderAsync(string title);
+
+    /// <summary>Lets the person pick one file. <paramref name="extensions"/> are like "zip" or "png" (no dot); none means any file. Null when they cancel.</summary>
+    Task<string?> PickFileAsync(string title, params string[] extensions);
 }
 
 /// <summary>Used until a window supplies the real service: every question is answered No.</summary>
@@ -22,4 +25,5 @@ public sealed class DenyDialogService : IDialogService
     public void ShowText(string title, string text) { }
     public bool ConfirmFromBackground(string title, string message, string yesText = "Yes") => false;
     public Task<string?> PickFolderAsync(string title) => Task.FromResult<string?>(null);
+    public Task<string?> PickFileAsync(string title, params string[] extensions) => Task.FromResult<string?>(null);
 }

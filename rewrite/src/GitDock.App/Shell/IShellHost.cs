@@ -48,6 +48,18 @@ public interface IShellHost : INotifyPropertyChanged
     /// </summary>
     Task<bool> RunProjectJobAsync(string title, Func<GitRepo, string> work);
 
+    /// <summary>
+    /// Like <see cref="RunJobAsync"/> but the work gets a token that is cancelled by <see cref="CancelJob"/>.
+    /// The work should check the token between steps. A cancelled job logs "Cancelled." and returns false.
+    /// </summary>
+    Task<bool> RunCancellableJobAsync(string title, Func<CancellationToken, string> work);
+
+    /// <summary>True while a cancellable job is running.</summary>
+    bool CanCancel { get; }
+
+    /// <summary>Asks the running cancellable job to stop; does nothing when there is none.</summary>
+    void CancelJob();
+
     /// <summary>Asks GitHub CLI who is signed in and, for a club project, the person's role.</summary>
     Task CheckAccountAsync();
 
