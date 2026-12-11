@@ -3,7 +3,9 @@
 Read this after `AGENTS.md`. Open other files only when the task needs them. Rewrite the "State" and "Next" parts after every commit. Keep this file under 60 lines.
 
 ## State
-- Last code commit: BUILD-04 (`LogoIcons`). `dotnet test` 665/665 on 2026-12-11. Phase 3 (Commit & Build) has started: BUILD-12 (`GitIgnoreTemplates`) and BUILD-13 (`StarterFiles`),
+- Last code commit: BUILD-10 (`RepoLink`). `dotnet test` 688/688 on 2026-12-11.
+- BUILD-10 is `[c]`: `new RepoLink(git, gh).Ensure(folder, repo, login, userId, isPrivate)` -> `RepoLinkResult(Ok, Message, Repo, Kind, Lines)`;
+  log `Lines`, stop when `!Ok`, use `Repo` (the repo actually linked, may differ from what was typed). Repo text starting with `-` is refused. Phase 3 (Commit & Build) has started: BUILD-12 (`GitIgnoreTemplates`) and BUILD-13 (`StarterFiles`),
   BUILD-14 (`AndroidWorkflow.Prepare` -> `WorkflowPlan(Ok, Type, FileName, Message)`; `Type` may switch to `ExistingWorkflow`) are `[c]`.
 - BUILD-04 is `[c]`: `LogoIcons.Apply(folder, logoPath, crop)` -> `IconResult(Ok, Message, Written, Note)`; log `Message` and `Note` when set, stop when `!Ok`. `LogoIcons.Read(path, out error)` gives an `SKBitmap` for the preview. Core now references SkiaSharp.
 - BUILD-05 is `[c]`: `new SigningKey(new GitRunner(SigningKey.FindKeytool())).Create(folder)` -> `KeyResult(Ok, Message, Path, Created)`; log `Message`, stop when `!Ok`.
@@ -26,7 +28,7 @@ Read this after `AGENTS.md`. Open other files only when the task needs them. Rew
 - `rewrite/r.log` is an untracked build log. Leave it alone and do not commit it.
 
 ## Next
-1. Phase 3 (Commit & Build, `BUILD-*`), Core first. BUILD-02..05, 12..19 are done in Core. Next: BUILD-10/11 in Core (create/link repo), then wire the page (BUILD-01, 06..08).
+1. Phase 3 (Commit & Build, `BUILD-*`), Core first. BUILD-02..05, 10, 12..19 are done in Core. Next: BUILD-11 in Core (ZIP unwrap + managed mirror keeping the signing key), then wire the page (BUILD-01, 06..08).
 
 ## API for MIG-01
 - Accounts: `host.Gh.ListAccountRows()` -> `.Login`, `.IsActive`

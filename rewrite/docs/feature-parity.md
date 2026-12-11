@@ -56,7 +56,7 @@ Nothing is `[x]` yet, because nothing has been seen on screen by the user or run
 | BUILD-07 | Checkboxes: Commit & push, Build on GitHub, Pull first (rebase), Open folder when done, Starter files | [ ] | P0 | ps:224 | |
 | BUILD-08 | Go button relabels itself and turns into Cancel | [ ] | P0 | ps:1664 | |
 | BUILD-09 | Tool + sign-in + workflow-scope check, switch to project's account, `gh auth setup-git` | [ ] | P0 | ps:1428 | |
-| BUILD-10 | Create repo (private/public) or link existing; line fresh local history up | [ ] | P0 | ps:1337 | |
+| BUILD-10 | Create repo (private/public) or link existing; line fresh local history up | [c] | P0 | ps:1337 | |
 | BUILD-11 | ZIP: unwrap single top folder, mirror into working copy keeping signing key | [ ] | P0 | ps:1126 | replace robocopy with a managed mirror (cross-platform) |
 | BUILD-12 | Generate .gitignore by project kind (Android, Node, C/C++, Python, general) | [c] | P0 | ps:1228 | Core `GitIgnoreTemplates.EnsureExists(dir)`; Gap: no UI yet |
 | BUILD-13 | Starter README + MIT LICENSE | [c] | P0 | ps:2074 | Core `StarterFiles.Ensure(dir, name, login)`; Gap: no UI yet |
