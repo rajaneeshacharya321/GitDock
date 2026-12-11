@@ -74,7 +74,7 @@ Nothing is `[x]` yet, because nothing has been seen on screen by the user or run
 | HIST-01 | Branch box: Checkout, New branch, Merge in (confirm, abort on conflict), Delete (local, safe), Tags (show, push all, delete here + GitHub) | [u] | P0 | ps:343, 1745 | Gap: not seen on screen; confirm dialogs (merge, delete branch, delete tag, push tags) not tried by hand |
 | HIST-02 | Status, Fetch (--all --prune), Pull (--rebase, abort cleanly), Push, Undo last commit (soft reset) | [u] | P0 | ps:343 | Gap: not seen on screen; fetch/pull/push not run against real GitHub |
 | HIST-03 | Commit table (last 80: id, date, author, message) | [u] | P0 | ps:1745 | Gap: not seen on screen |
-| HIST-04 | Diff, Revert, Cherry-pick, Tag (annotated, optional push) | [ ] | P0 | ps:343 | |
+| HIST-04 | Diff, Revert, Cherry-pick, Tag (annotated, optional push) | [c] | P0 | ps:343 | Gap: UI not wired (picked commit, confirm for revert/cherry-pick, tag form, diff viewer); `GitCommitActions` + tests done |
 | HIST-05 | Stash (incl. untracked), Pop stash | [ ] | P0 | ps:343 | |
 | HIST-06 | Reset hard (type RESET, safety branch first) | [ ] | P0 | ps:343 | danger level 3 |
 
