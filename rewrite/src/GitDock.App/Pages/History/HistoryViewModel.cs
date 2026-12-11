@@ -23,6 +23,9 @@ public sealed partial class HistoryViewModel : PageViewModel
     /// <summary>The local branches of the open project, for the branch list.</summary>
     public ObservableCollection<string> Branches { get; } = new();
 
+    /// <summary>The recent commits of the current branch, newest first (the commit table).</summary>
+    public ObservableCollection<CommitRow> Commits { get; } = new();
+
     /// <summary>The branch picked in the list (used by Switch to, Merge in and Delete).</summary>
     [ObservableProperty]
     private string? _selectedBranch;
@@ -44,6 +47,7 @@ public sealed partial class HistoryViewModel : PageViewModel
     public override void OnSessionReset()
     {
         Branches.Clear();
+        Commits.Clear();
         SelectedBranch = null;
         Output = "";
     }
@@ -53,14 +57,12 @@ public sealed partial class HistoryViewModel : PageViewModel
     [RelayCommand(CanExecute = nameof(CanRun))]
     private Task RefreshBranchesAsync()
     {
-        List<string>? found = null;
-        string? current = null;
-        return Apply(_host.RunProjectJobAsync("Reading the branches", repo =>
+        Snapshot? snap = null;
+        return Apply(_host.RunProjectJobAsync("Reading the branches and history", repo =>
         {
-            found = repo.LocalBranches().ToList();
-            current = repo.CurrentBranch();
-            return $"Found {found.Count} branch(es).";
-        }), () => ShowBranches(found, current));
+            snap = Snapshot.Read(repo, _host);
+            return $"Found {snap.Branches.Count} branch(es) and {snap.Commits.Count} recent commit(s).";
+        }), () => Show(snap));
     }
 
     [RelayCommand(CanExecute = nameof(CanRun))]
@@ -79,7 +81,7 @@ public sealed partial class HistoryViewModel : PageViewModel
     private Task FetchAsync() => Act("Fetching from GitHub", a => a.Fetch());
 
     [RelayCommand(CanExecute = nameof(CanRun))]
-    private Task PullAsync() => Act("Pulling from GitHub", a => a.Pull());
+    private Task PullAsync() => Act("Pulling from GitHub", a => a.Pull(), refresh: true);
 
     [RelayCommand(CanExecute = nameof(CanRun))]
     private Task PushAsync() => Act("Sending to GitHub", a => a.Push());
@@ -89,14 +91,14 @@ public sealed partial class HistoryViewModel : PageViewModel
     {
         if (!await _host.Dialogs.ConfirmAsync("Undo the last commit?",
                 "The last commit is taken back. Your file changes stay, ready to be saved again.", "Undo commit")) return;
-        await Act("Undoing the last commit", a => a.UndoLastCommit());
+        await Act("Undoing the last commit", a => a.UndoLastCommit(), refresh: true);
     }
 
     [RelayCommand(CanExecute = nameof(CanRun))]
     private Task CheckoutAsync()
     {
         var branch = SelectedBranch ?? "";
-        return Act("Switching branch", a => a.Checkout(branch), refreshBranches: true);
+        return Act("Switching branch", a => a.Checkout(branch), refresh: true);
     }
 
     [RelayCommand(CanExecute = nameof(CanRun))]
@@ -109,7 +111,7 @@ public sealed partial class HistoryViewModel : PageViewModel
             var r = a.NewBranch(name);
             created = r.Ok;
             return r;
-        }, refreshBranches: true);
+        }, refresh: true);
         if (created) NewBranchName = "";
     }
 
@@ -120,7 +122,7 @@ public sealed partial class HistoryViewModel : PageViewModel
         if (branch.Length == 0) { _host.AddLog("Choose a branch in the list first."); return; }
         if (!await _host.Dialogs.ConfirmAsync($"Merge '{branch}' into this branch?",
                 "If the two branches changed the same lines, the merge is cancelled and nothing changes.", "Merge")) return;
-        await Act("Merging", a => a.Merge(branch), refreshBranches: true);
+        await Act("Merging", a => a.Merge(branch), refresh: true);
     }
 
     [RelayCommand(CanExecute = nameof(CanRun))]
@@ -130,7 +132,7 @@ public sealed partial class HistoryViewModel : PageViewModel
         if (branch.Length == 0) { _host.AddLog("Choose a branch in the list first."); return; }
         if (!await _host.Dialogs.ConfirmAsync($"Delete branch '{branch}'?",
                 "Only the copy on this computer is deleted, and only if its work is already merged.", "Delete branch")) return;
-        await Act("Deleting the branch", a => a.DeleteBranch(branch), refreshBranches: true);
+        await Act("Deleting the branch", a => a.DeleteBranch(branch), refresh: true);
     }
 
     [RelayCommand(CanExecute = nameof(CanRun))]
@@ -170,22 +172,17 @@ public sealed partial class HistoryViewModel : PageViewModel
         if (deleted) TagName = "";
     }
 
-    /// <summary>Runs one <see cref="GitBranchActions"/> call as a job and logs its plain sentence.</summary>
-    private async Task Act(string title, Func<GitBranchActions, BranchResult> action, bool refreshBranches = false)
+    /// <summary>Runs one <see cref="GitBranchActions"/> call as a job and logs its plain sentence. With <paramref name="refresh"/> the branch list and commit table are re-read afterwards.</summary>
+    private async Task Act(string title, Func<GitBranchActions, BranchResult> action, bool refresh = false)
     {
-        List<string>? found = null;
-        string? current = null;
+        Snapshot? snap = null;
         var ran = await _host.RunProjectJobAsync(title, repo =>
         {
             var result = action(new GitBranchActions(_host.Git, repo));
-            if (refreshBranches)
-            {
-                found = repo.LocalBranches().ToList();
-                current = repo.CurrentBranch();
-            }
+            if (refresh) snap = Snapshot.Read(repo, _host);
             return result.Message;
         });
-        if (ran && refreshBranches) ShowBranches(found, current);
+        if (ran && refresh) Show(snap);
     }
 
     private static async Task Apply(Task<bool> job, Action onDone)
@@ -193,12 +190,21 @@ public sealed partial class HistoryViewModel : PageViewModel
         if (await job) onDone();
     }
 
-    private void ShowBranches(List<string>? found, string? current)
+    /// <summary>Branches, current branch and recent commits, read together inside one job.</summary>
+    private sealed record Snapshot(List<string> Branches, string? Current, List<CommitRow> Commits)
     {
-        if (found == null) return;
+        public static Snapshot Read(GitRepo repo, IShellHost host)
+            => new(repo.LocalBranches().ToList(), repo.CurrentBranch(), new GitHistory(host.Git, repo).Recent().ToList());
+    }
+
+    private void Show(Snapshot? snap)
+    {
+        if (snap == null) return;
         Branches.Clear();
-        foreach (var b in found) Branches.Add(b);
-        SelectedBranch = current != null && found.Contains(current) ? current : found.FirstOrDefault();
+        foreach (var b in snap.Branches) Branches.Add(b);
+        SelectedBranch = snap.Current != null && snap.Branches.Contains(snap.Current) ? snap.Current : snap.Branches.FirstOrDefault();
+        Commits.Clear();
+        foreach (var c in snap.Commits) Commits.Add(c);
     }
 
     private void OnHostChanged(object? sender, PropertyChangedEventArgs e)
