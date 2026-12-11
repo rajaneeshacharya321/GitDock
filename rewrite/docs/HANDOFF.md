@@ -3,8 +3,8 @@
 Read this after `AGENTS.md`. Open other files only when the task needs them. Rewrite the "State" and "Next" parts after every commit. Keep this file under 60 lines.
 
 ## State
-- Last code commit: 0d743e0 (HIST-03 Core: `GitHistory.Recent` + tests). `dotnet test` 517/517, build 0 warnings, on 2026-12-11.
-- HIST-03 is `[c]`: `GitHistory(GitRunner, GitRepo).Recent(80)` -> `CommitRow(Id, Date, Author, Message)`; no table on the page yet.
+- Last code commit: 2e44bd4 (HIST-03 table on the History page). `dotnet test` 517/517, build 0 warnings, on 2026-12-11.
+- HIST-03 is `[u]`: `GitHistory(GitRunner, GitRepo).Recent(80)` -> `CommitRow(Id, Date, Author, Message)`, shown in the "Recent commits" card. The page reads branches + commits together (`Snapshot`); actions that change history call `Act(..., refresh: true)`.
 - HIST-01 and HIST-02 are `[u]`: Core `GitBranchActions(GitRunner, GitRepo)` -> `BranchResult(Ok, Message)` (bc695da) and the page
   `Pages/History/HistoryViewModel` + `HistoryView` (section WORK, id `history`, needs a project). Not seen on screen, not run against real GitHub.
   Pattern for page actions: `Act(title, a => a.Method(...), refreshBranches)` runs one `GitBranchActions` call via `RunProjectJobAsync`.
@@ -13,9 +13,9 @@ Read this after `AGENTS.md`. Open other files only when the task needs them. Rew
 - `rewrite/r.log` is an untracked build log. Leave it alone and do not commit it.
 
 ## Next
-1. HIST-03 UI: add the commit table to `HistoryView` (columns id, date, author, message) filled by `GitHistory.Recent()` in
-   `HistoryViewModel` (load on `OnShownAsync`, reload after every job that changes history), then set HIST-03 to `[u]`.
-2. After that: HIST-04 (diff, revert, cherry-pick, tag), HIST-05 (stash), HIST-06 (reset hard, danger level 3).
+1. HIST-04: diff, revert, cherry-pick, annotated tag with optional push (PowerShell handlers around ps:343 and the click handlers near
+   ps:2889-3318). Needs a commit picked in the commit table (add `SelectedCommit` to `HistoryViewModel`). Core first, then buttons.
+2. After that: HIST-05 (stash incl. untracked, pop), HIST-06 (reset hard, type RESET, safety branch first, danger level 3).
 
 ## API for MIG-01
 - Accounts: `host.Gh.ListAccountRows()` -> `.Login`, `.IsActive`
