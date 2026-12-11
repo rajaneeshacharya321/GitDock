@@ -64,7 +64,7 @@ Nothing is `[x]` yet, because nothing has been seen on screen by the user or run
 | BUILD-15 | Stage, refuse files > 95 MB, warn on .env/keys/.pem/.pfx | [c] | P0 | ps:1314 | Core `SendChecks` (100 MB there; PowerShell says 95, keep 95 and test it) |
 | BUILD-16 | Commit, pull --rebase (abort on conflict), push, or trigger workflow if nothing new | [c] | P0 | ps:1428 | `GitActions` commit/`Push` (false = nothing new)/`PullRebase`, `BuildRuns.Trigger`; Gap: no UI yet |
 | BUILD-17 | Wait for run (<=150 s to start, <=25 min, timer); on failure print key error lines | [c] | P0 | ps:1388-1428 | Core `BuildRuns.Wait` / `FailLines`, cancellable; Gap: no UI yet, not run against real GitHub |
-| BUILD-18 | Download artifacts, copy APKs to Downloads\GitDock Builds\<repo>\<App>_<time>.apk, open folder | [ ] | P0 | ps:1428 | |
+| BUILD-18 | Download artifacts, copy APKs to Downloads\GitDock Builds\<repo>\<App>_<time>.apk, open folder | [c] | P0 | ps:1586 | Core `BuildArtifacts.Download`; same-named APKs are numbered, not overwritten; Gap: no UI yet, opening the folder, not run against real GitHub |
 | BUILD-19 | APK folder button, Install APK on USB phone (adb, hint when signatures differ) | [ ] | P0 | ps:1428 | |
 
 ## HIST - History & Branches (Phase 3)
