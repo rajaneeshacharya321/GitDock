@@ -50,7 +50,7 @@ Nothing is `[x]` yet, because nothing has been seen on screen by the user or run
 | BUILD-01 | Project card: source folder or ZIP, repo (name or owner/name, validated), private-if-new, branch label, commit message (default "Update <date>") | [ ] | P0 | ps:224, 1045 | detect Android project and workflows; repo from origin; name from folder/ZIP |
 | BUILD-02 | Run command inside the project before commit | [c] | P0 | ps:1219 | `PreCommand(shell).Run(cmd, folder)`; Gap: UI, log of its lines |
 | BUILD-03 | Android app name | [c] | P0 | ps:1172 | `AndroidApp.FindMain/SetName`; also finds the version-catalog plugin form; Gap: UI field |
-| BUILD-04 | Logo -> ic_launcher + round at every density, preview, crop-to-fill, adaptive-icon warning | [ ] | P0 | ps:912-940 | image library must be cross-platform (SkiaSharp is already in the app) |
+| BUILD-04 | Logo -> ic_launcher + round at every density, preview, crop-to-fill, adaptive-icon warning | [c] | P0 | ps:912-940 | `LogoIcons.Apply(folder, logo, crop)` -> `IconResult(Ok, Message, Written, Note)`; Gap: UI field, preview, crop box |
 | BUILD-05 | Create signing key (keytool debug key, reused) | [c] | P0 | ps:1172 | |
 | BUILD-06 | Build card: type (commit&push / Android APK / existing workflow), workflow file, Publish to Releases, Java, Gradle, task | [ ] | P0 | ps:224, 1251 | |
 | BUILD-07 | Checkboxes: Commit & push, Build on GitHub, Pull first (rebase), Open folder when done, Starter files | [ ] | P0 | ps:224 | |
