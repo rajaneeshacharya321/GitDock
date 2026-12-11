@@ -121,6 +121,22 @@ public sealed class GitActions
     public void Push(string branch)
         => Must(Run(NetworkTimeout, "push", "-u", "origin", branch), "Sending the work to GitHub");
 
+    /// <summary>
+    /// The "Pull first" step of a build (ps:1527): replays the new commits on top of GitHub's copy of
+    /// <paramref name="branch"/>. Does nothing when GitHub has no such branch yet, or cannot be reached
+    /// (the push then says why). A conflict is cancelled, so the project is as it was.
+    /// </summary>
+    public BranchResult PullRebase(string branch)
+    {
+        var remote = Run(NetworkTimeout, "ls-remote", "--heads", "origin", branch);
+        if (!remote.Succeeded || remote.Output.Trim().Length == 0) return new(true, "Nothing to pull.");
+
+        var r = Run(NetworkTimeout, "pull", "--rebase", "origin", branch);
+        if (r.Succeeded) return new(true, "Pulled the remote changes.");
+        Run("rebase", "--abort");
+        return new(false, "Could not combine with the changes already on GitHub (conflict?). Nothing was pushed. " + r.Text);
+    }
+
     /// <summary>Switches to an existing branch.</summary>
     public void SwitchTo(string branch)
         => Must(Run("checkout", branch), $"Switching to {branch}");

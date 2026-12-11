@@ -4,6 +4,7 @@ ONE line per slice, newest first. The current state and next step are in `HANDOF
 
 ## Log
 
+- 2026-12-11 BUILD-16: `GitActions.PullRebase` (ls-remote check, abort on conflict). 611/611.
 - 2026-12-11 BUILD-14: Core `AndroidWorkflow` + embedded template; output matches the PowerShell function (golden files). Also refuses a workflow name with a path or without .yml/.yaml. 608/608.
 - 2026-12-11 BUILD-13: Core `StarterFiles` (`Ensure`, `ProjectName`, `Readme`, `MitLicense`, `AddedMessage`) + 21 tests. README/LICENSE detection is case-insensitive like ps:2074 (README, README.md/.txt; anything starting with LICENSE); top folder only; never overwrites; LF, no BOM. `dotnet test` 590/590. UI not wired.
 - 2026-12-11 BUILD-12: Core `GitIgnoreTemplates` (`Detect`, `Lines`, `Content`, `EnsureExists`, `CreatedMessage`) + 21 tests. Same order as ps:1228 (Android, Node, C/C++, Python); top folder only; LF, no BOM; never overwrites. `dotnet test` 569/569. UI not wired (the Commit page will call `EnsureExists`).

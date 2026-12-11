@@ -58,6 +58,44 @@ public class GitActionsTests
     }
 
     [Fact]
+    public void PullRebase_puts_my_commit_on_top_of_the_new_one()
+    {
+        using var t = ClubProject();
+        ColleagueCommits(t, Colleague(t, "main"), "main", "b.txt", "theirs\n");
+        t.Commit("c.txt", "mine\n");
+
+        Assert.True(Actions(t).PullRebase("main").Ok);
+
+        Assert.True(File.Exists(Path.Combine(t.Path, "b.txt")));
+        Assert.Equal("1", t.Git("rev-list", "--count", "origin/main..HEAD").Trim());
+    }
+
+    [Fact]
+    public void PullRebase_cancels_a_conflict()
+    {
+        using var t = ClubProject();
+        ColleagueCommits(t, Colleague(t, "main"), "main", "a.txt", "theirs\n");
+        t.Commit("a.txt", "mine\n");
+        var before = t.Git("rev-parse", "HEAD").Trim();
+
+        var result = Actions(t).PullRebase("main");
+
+        Assert.False(result.Ok);
+        Assert.Contains("Nothing was pushed", result.Message);
+        Assert.Equal(before, t.Git("rev-parse", "HEAD").Trim());
+        Assert.Equal(string.Empty, t.Git("status", "--porcelain").Trim());
+    }
+
+    [Fact]
+    public void PullRebase_skips_a_branch_GitHub_does_not_have()
+    {
+        using var t = ClubProject();
+        var result = Actions(t).PullRebase("new-branch");
+        Assert.True(result.Ok);
+        Assert.Equal("Nothing to pull.", result.Message);
+    }
+
+    [Fact]
     public void Identity_is_only_set_when_missing()
     {
         using var t = new TempRepo(); // TempRepo already sets Test / test@example.com
