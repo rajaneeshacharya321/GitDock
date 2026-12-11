@@ -1,0 +1,95 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:GitDock.App.Pages.History"
+             x:Class="GitDock.App.Pages.History.HistoryView"
+             x:DataType="vm:HistoryViewModel">
+  <ScrollViewer>
+    <StackPanel Spacing="4" MaxWidth="760" HorizontalAlignment="Left">
+      <TextBlock Classes="pageTitle" Text="History &amp; Branches" Margin="0,0,0,12" />
+      <Border Classes="card">
+        <StackPanel Spacing="8">
+          <TextBlock Classes="cardTitle" Text="Sync with GitHub" />
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Content="Show status"
+                    Command="{Binding ShowStatusCommand}"
+                    ToolTip.Tip="Shows the branch you are on and which files changed. Changes nothing." />
+            <Button Content="Fetch"
+                    Command="{Binding FetchCommand}"
+                    ToolTip.Tip="Asks GitHub for news and forgets branches that were deleted there. Your files do not change." />
+            <Button Content="Pull"
+                    Command="{Binding PullCommand}"
+                    ToolTip.Tip="Brings in GitHub's work and puts yours on top. If that does not work out, it is cancelled and nothing changes." />
+            <Button Classes="primary" Content="Push"
+                    Command="{Binding PushCommand}"
+                    ToolTip.Tip="Sends the branch you are on to GitHub and remembers the link." />
+            <Button Content="Undo last commit"
+                    Command="{Binding UndoLastCommitCommand}"
+                    ToolTip.Tip="Takes the last commit back. Your file changes stay, ready to be saved again. Asks first." />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+      <Border Classes="card">
+        <StackPanel Spacing="8">
+          <TextBlock Classes="cardTitle" Text="Branches" />
+          <ListBox ItemsSource="{Binding Branches}" SelectedItem="{Binding SelectedBranch}" MaxHeight="200"
+                   ToolTip.Tip="The branches on this computer. Pick one, then use the buttons below.">
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="x:String">
+                <TextBlock Text="{Binding}" />
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Content="Switch to"
+                    Command="{Binding CheckoutCommand}"
+                    ToolTip.Tip="Moves you to the picked branch. Pick a branch first." />
+            <Button Content="Merge in"
+                    Command="{Binding MergeCommand}"
+                    ToolTip.Tip="Brings the picked branch into the one you are on. With conflicts it is cancelled and nothing changes. Asks first." />
+            <Button Content="Delete branch"
+                    Command="{Binding DeleteBranchCommand}"
+                    ToolTip.Tip="Deletes the picked branch on this computer, only if its work is already merged. Asks first." />
+            <Button Content="Refresh list"
+                    Command="{Binding RefreshBranchesCommand}"
+                    ToolTip.Tip="Reads the branches again. Changes nothing." />
+          </StackPanel>
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <TextBox Width="260" Watermark="new-branch-name" Text="{Binding NewBranchName}"
+                     ToolTip.Tip="A name for a new branch: letters, numbers, dot, dash, underscore and slash." />
+            <Button Content="New branch"
+                    Command="{Binding NewBranchCommand}"
+                    ToolTip.Tip="Creates the branch from where you are now and moves you to it." />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+      <Border Classes="card">
+        <StackPanel Spacing="8">
+          <TextBlock Classes="cardTitle" Text="Tags" />
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Content="Show tags"
+                    Command="{Binding ShowTagsCommand}"
+                    ToolTip.Tip="Lists the tags of this project, newest first. Changes nothing." />
+            <Button Content="Push all tags"
+                    Command="{Binding PushAllTagsCommand}"
+                    ToolTip.Tip="Sends every tag to GitHub. Asks first." />
+          </StackPanel>
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <TextBox Width="260" Watermark="v1.0.0" Text="{Binding TagName}"
+                     ToolTip.Tip="The name of the tag to delete." />
+            <Button Content="Delete tag"
+                    Command="{Binding DeleteTagCommand}"
+                    ToolTip.Tip="Deletes the tag on this computer and on GitHub. Asks first." />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+      <Border Classes="card">
+        <StackPanel Spacing="8">
+          <TextBlock Classes="cardTitle" Text="Result" />
+          <TextBox IsReadOnly="True" AcceptsReturn="True" TextWrapping="NoWrap" MinHeight="120" MaxHeight="260"
+                   FontFamily="Consolas,Menlo,monospace" Text="{Binding Output}"
+                   ToolTip.Tip="The answer of Show status or Show tags." />
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>
