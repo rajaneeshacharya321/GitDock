@@ -117,9 +117,16 @@ public sealed class GitActions
         return _repo.HeadCommit();
     }
 
-    /// <summary>Sends a branch to GitHub and remembers the link (<c>push -u origin</c>).</summary>
-    public void Push(string branch)
-        => Must(Run(NetworkTimeout, "push", "-u", "origin", branch), "Sending the work to GitHub");
+    /// <summary>
+    /// Sends a branch to GitHub and remembers the link (<c>push -u origin</c>). Returns false when GitHub
+    /// already had everything, so a push-started build will not run (see <see cref="BuildRuns.Trigger"/>).
+    /// </summary>
+    public bool Push(string branch)
+    {
+        var r = Run(NetworkTimeout, "push", "-u", "origin", branch);
+        Must(r, "Sending the work to GitHub");
+        return !(r.Output + " " + r.Error).Contains("Everything up-to-date", StringComparison.OrdinalIgnoreCase);
+    }
 
     /// <summary>
     /// The "Pull first" step of a build (ps:1527): replays the new commits on top of GitHub's copy of
