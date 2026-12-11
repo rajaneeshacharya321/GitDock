@@ -4,6 +4,7 @@ ONE line per slice, newest first. The current state and next step are in `HANDOF
 
 ## Log
 
+- 2026-12-11 BUILD-02 + BUILD-03: Core `PreCommand` (cmd.exe script on Windows, `sh -c` elsewhere, 10 min limit, first 15 lines kept) and `AndroidApp` (`FindMain`, `SetName`, `EscapeResource`; also matches `alias(libs.plugins.android.application)`). 644/644, 0 warnings.
 - 2026-12-11 BUILD-19: Core `PhoneInstaller` (adb install with signature hint). 629/629, 0 warnings.
 - 2026-12-11 BUILD-18: Core `BuildArtifacts` (download, APKs to GitDock Builds, other files per run). 625/625, 0 warnings.
 - 2026-12-11 BUILD-17 + rest of BUILD-16: Core `BuildRuns` (list, trigger, wait, fail lines); `GitActions.Push` now says whether anything was new. 618/618.
