@@ -4,6 +4,7 @@ ONE line per slice, newest first. The current state and next step are in `HANDOF
 
 ## Log
 
+- 2026-12-11 HIST-05: `GitStashActions` (stash with new files, pop; a clashing pop keeps the stash) + 5 tests, and two buttons on the History page. Build 0 warnings, 541/541. Not seen on screen.
 - 2026-12-11 HIST-04 (page): History page can pick a commit and Show commit (Result box), Undo (revert) and Copy to this branch (cherry-pick), both with Yes/No confirm, and a new-tag form (name, message, send to GitHub, on the picked commit or HEAD). Also `Watermark` -> `PlaceholderText` on this page. Build 0 warnings, 536/536. Not seen on screen.
 - 2026-12-11 HIST-04 (Core): `GitCommitActions` (ps:3266-3300): `ShowCommit` (show --stat --patch, cut after 5000 lines), `Revert` and `CherryPick` (cancelled cleanly on conflict), `CreateTag` (annotated, on a picked commit or HEAD, message defaults to the name, optional push; a failed push keeps the local tag and says so), `IsValidCommitId` (hex only, so nothing typed can act as a git option). 19 new xUnit tests on real temp repos. Build 0 warnings, 536/536. UI not wired yet.
 - 2026-12-11 HIST-03 (page): "Recent commits" card on the History page (columns id, date, author, message; `HistoryViewModel.Commits`). Branches and commits are read together in one job (`Snapshot`) on page open, Refresh list, and after pull, undo, switch, new branch, merge and delete branch (`Act(..., refresh: true)`). Build 0 warnings, 517/517. Not seen on screen.

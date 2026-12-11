@@ -27,6 +27,14 @@
                     Command="{Binding UndoLastCommitCommand}"
                     ToolTip.Tip="Takes the last commit back. Your file changes stay, ready to be saved again. Asks first." />
           </StackPanel>
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Content="Put changes aside"
+                    Command="{Binding StashCommand}"
+                    ToolTip.Tip="Puts your uncommitted changes, new files included, aside so the folder is clean (stash)." />
+            <Button Content="Bring changes back"
+                    Command="{Binding PopStashCommand}"
+                    ToolTip.Tip="Brings back the changes you put aside last (pop stash). If they clash with your files, they stay kept aside." />
+          </StackPanel>
         </StackPanel>
       </Border>
       <Border Classes="card">

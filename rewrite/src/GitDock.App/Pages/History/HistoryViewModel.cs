@@ -152,6 +152,14 @@ public sealed partial class HistoryViewModel : PageViewModel
     }
 
     [RelayCommand(CanExecute = nameof(CanRun))]
+    private Task StashAsync()
+        => ActOn("Putting changes aside", repo => new GitStashActions(_host.Git, repo).Stash(), refresh: false);
+
+    [RelayCommand(CanExecute = nameof(CanRun))]
+    private Task PopStashAsync()
+        => ActOn("Bringing changes back", repo => new GitStashActions(_host.Git, repo).Pop(), refresh: false);
+
+    [RelayCommand(CanExecute = nameof(CanRun))]
     private async Task ShowCommitAsync()
     {
         var id = SelectedCommit?.Id;
@@ -294,6 +302,8 @@ public sealed partial class HistoryViewModel : PageViewModel
         ShowCommitCommand.NotifyCanExecuteChanged();
         RevertCommand.NotifyCanExecuteChanged();
         CherryPickCommand.NotifyCanExecuteChanged();
+        StashCommand.NotifyCanExecuteChanged();
+        PopStashCommand.NotifyCanExecuteChanged();
         CreateTagCommand.NotifyCanExecuteChanged();
         PushAllTagsCommand.NotifyCanExecuteChanged();
         DeleteTagCommand.NotifyCanExecuteChanged();
