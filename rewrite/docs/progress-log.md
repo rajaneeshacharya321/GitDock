@@ -4,6 +4,7 @@ ONE line per slice, newest first. The current state and next step are in `HANDOF
 
 ## Log
 
+- 2026-12-11 BUILD-13: Core `StarterFiles` (`Ensure`, `ProjectName`, `Readme`, `MitLicense`, `AddedMessage`) + 21 tests. README/LICENSE detection is case-insensitive like ps:2074 (README, README.md/.txt; anything starting with LICENSE); top folder only; never overwrites; LF, no BOM. `dotnet test` 590/590. UI not wired.
 - 2026-12-11 BUILD-12: Core `GitIgnoreTemplates` (`Detect`, `Lines`, `Content`, `EnsureExists`, `CreatedMessage`) + 21 tests. Same order as ps:1228 (Android, Node, C/C++, Python); top folder only; LF, no BOM; never overwrites. `dotnet test` 569/569. UI not wired (the Commit page will call `EnsureExists`).
 
 - 2026-12-11 HIST-06: `GitResetActions.ResetHard` (safety branch `gitdock-backup-*` first) + 7 test cases; danger button on the History page, enabled only after typing RESET. Build 0 warnings, 548/548. Not seen on screen.

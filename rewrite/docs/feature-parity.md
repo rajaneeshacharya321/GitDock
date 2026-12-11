@@ -59,7 +59,7 @@ Nothing is `[x]` yet, because nothing has been seen on screen by the user or run
 | BUILD-10 | Create repo (private/public) or link existing; line fresh local history up | [ ] | P0 | ps:1337 | |
 | BUILD-11 | ZIP: unwrap single top folder, mirror into working copy keeping signing key | [ ] | P0 | ps:1126 | replace robocopy with a managed mirror (cross-platform) |
 | BUILD-12 | Generate .gitignore by project kind (Android, Node, C/C++, Python, general) | [c] | P0 | ps:1228 | Core `GitIgnoreTemplates.EnsureExists(dir)`; Gap: no UI yet |
-| BUILD-13 | Starter README + MIT LICENSE | [ ] | P0 | ps:2074 | |
+| BUILD-13 | Starter README + MIT LICENSE | [c] | P0 | ps:2074 | Core `StarterFiles.Ensure(dir, name, login)`; Gap: no UI yet |
 | BUILD-14 | Write Android workflow if missing, or reuse own and switch type | [ ] | P0 | ps:1251 | workflow template as an embedded resource |
 | BUILD-15 | Stage, refuse files > 95 MB, warn on .env/keys/.pem/.pfx | [c] | P0 | ps:1314 | Core `SendChecks` (100 MB there; PowerShell says 95, keep 95 and test it) |
 | BUILD-16 | Commit, pull --rebase (abort on conflict), push, or trigger workflow if nothing new | [c] | P0 | ps:1428 | `GitActions` has commit/push; rebase pull missing |
