@@ -32,4 +32,17 @@ public sealed class RepoActions(IToolRunner gh)
             ? new(true, "Cloned to " + folder, folder)
             : new(false, "Could not clone: " + r.Error.Trim());
     }
+
+    /// <summary>Full mirror (all branches, tags, history) into "name.git" inside <paramref name="parent"/>.</summary>
+    public RepoActionResult Backup(string owner, string name, string parent)
+    {
+        if (!IsValidName(owner) || !IsValidName(name)) return new(false, "That repository name is not valid.");
+        var folder = Path.Combine(parent, name + ".git");
+        if (File.Exists(folder) || Directory.Exists(folder) && Directory.EnumerateFileSystemEntries(folder).Any())
+            return new(false, "This folder already exists and is not empty: " + folder);
+        var r = gh.Run(parent, ["repo", "clone", owner + "/" + name, folder, "--", "--mirror"], TimeSpan.FromMinutes(20));
+        return r.Succeeded
+            ? new(true, "Backup saved to " + folder + " (all branches, tags and history).", folder)
+            : new(false, "Could not back it up: " + r.Error.Trim());
+    }
 }

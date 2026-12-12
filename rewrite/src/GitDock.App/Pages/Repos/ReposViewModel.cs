@@ -28,6 +28,9 @@ public sealed partial class ReposViewModel : PageViewModel
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(OpenCommand))]
+    [NotifyCanExecuteChangedFor(nameof(OpenSettingsCommand))]
+    [NotifyCanExecuteChangedFor(nameof(CopyLinkCommand))]
+    [NotifyCanExecuteChangedFor(nameof(BackupCommand))]
     [NotifyCanExecuteChangedFor(nameof(CloneCommand))]
     [NotifyCanExecuteChangedFor(nameof(ChangeVisibilityCommand))]
     [NotifyCanExecuteChangedFor(nameof(ToggleArchiveCommand))]
@@ -111,6 +114,28 @@ public sealed partial class ReposViewModel : PageViewModel
 
     [RelayCommand(CanExecute = nameof(CanOpen))]
     private void Open() => _host.Launcher.OpenUrl(Selected!.Url);
+
+    [RelayCommand(CanExecute = nameof(CanOpen))]
+    private void OpenSettings() => _host.Launcher.OpenUrl(Selected!.Url + "/settings");
+
+    [RelayCommand(CanExecute = nameof(CanOpen))]
+    private async Task CopyLinkAsync()
+    {
+        if (Selected is not { } row) return;
+        var link = row.Url + ".git";
+        _host.AddLog(await _host.Dialogs.CopyTextAsync(link)
+            ? "Link copied: " + link
+            : "Could not copy. The link is " + link);
+    }
+
+    [RelayCommand(CanExecute = nameof(CanChange))]
+    private async Task BackupAsync()
+    {
+        if ((Owner ?? _host.Login) is not { Length: > 0 } owner || Selected is not { } row) return;
+        var parent = await _host.Dialogs.PickFolderAsync("Where should the backup go?");
+        if (parent == null) return;
+        await _host.RunJobAsync("Backup", () => new RepoActions(GhClient.CreateRunner()).Backup(owner, row.Name, parent).Message);
+    }
 
     private bool CanCreate() => !_host.IsBusy && NewName.Trim().Length > 0;
 
@@ -417,6 +442,7 @@ public sealed partial class ReposViewModel : PageViewModel
         LoadCommand.NotifyCanExecuteChanged();
         CreateCommand.NotifyCanExecuteChanged();
         CloneCommand.NotifyCanExecuteChanged();
+        BackupCommand.NotifyCanExecuteChanged();
         ChangeVisibilityCommand.NotifyCanExecuteChanged();
         ToggleArchiveCommand.NotifyCanExecuteChanged();
         RenameCommand.NotifyCanExecuteChanged();

@@ -1,4 +1,5 @@
 using Avalonia.Controls;
+using Avalonia.Input.Platform;
 using Avalonia.Layout;
 using Avalonia.Media;
 
@@ -69,6 +70,13 @@ public sealed class WindowDialogService : IDialogService
             };
         var files = await _owner.StorageProvider.OpenFilePickerAsync(options);
         return files.Count > 0 ? files[0].Path.LocalPath : null;
+    }
+
+    public async Task<bool> CopyTextAsync(string text)
+    {
+        if (_owner.Clipboard is not { } clipboard) return false;
+        await clipboard.SetTextAsync(text);
+        return true;
     }
 
     public void ShowText(string title, string text)

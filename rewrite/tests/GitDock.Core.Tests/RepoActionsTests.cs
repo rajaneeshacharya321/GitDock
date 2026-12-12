@@ -36,6 +36,18 @@ public class RepoActionsTests
     }
 
     [Fact]
+    public void Backup_clones_a_mirror_into_name_dot_git()
+    {
+        var gh = new Fake();
+        var root = Path.Combine(Path.GetTempPath(), "gitdock-bk-" + Guid.NewGuid().ToString("N"));
+        var folder = Path.Combine(root, "app.git");
+
+        Assert.Equal(folder, new RepoActions(gh).Backup("me", "app", root).Folder);
+        Assert.False(new RepoActions(gh).Backup("me", "-x", root).Ok);
+        Assert.Equal(new[] { $"repo clone me/app {folder} -- --mirror" }, gh.Calls);
+    }
+
+    [Fact]
     public void Clone_refuses_a_folder_that_has_files()
     {
         var gh = new Fake();
