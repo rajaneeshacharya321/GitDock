@@ -8,6 +8,7 @@
              xmlns:flow="using:GitDock.App.Pages.Flow"
              xmlns:migrate="using:GitDock.App.Pages.Migrate"
     xmlns:history="using:GitDock.App.Pages.History"
+    xmlns:build="using:GitDock.App.Pages.Build"
              x:Class="GitDock.App.App"
              RequestedThemeVariant="Dark">
   <Application.DataTemplates>
@@ -34,6 +35,9 @@
     </DataTemplate>
     <DataTemplate DataType="history:HistoryViewModel">
       <history:HistoryView />
+    </DataTemplate>
+    <DataTemplate DataType="build:BuildViewModel">
+      <build:BuildView />
     </DataTemplate>
   </Application.DataTemplates>
   <Application.Resources>

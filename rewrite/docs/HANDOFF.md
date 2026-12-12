@@ -3,7 +3,9 @@
 Read this after `AGENTS.md`. Open other files only when the task needs them. Rewrite the "State" and "Next" parts after every commit. Keep this file under 60 lines.
 
 ## State
-- Last code commit: `BuildPipeline` (Core). Core tests 739/739 on 2026-12-12.
+- Last code commit: Build page (`Pages/Build`). App builds with 0 warnings, Core tests 739/739 on 2026-12-12.
+- Build page is `[u]`: project card, build card, Go/Cancel, step lines. Pipeline log/step callbacks are posted to the UI thread. Never run against real GitHub.
+  Not on the page yet: app name, logo + crop, pre-command, branch label. ZIP work folder is `%LOCALAPPDATA%/GitDock/work`.
 - BuildPipeline: `BuildPipeline.Check(plan)` -> first problem text or null. `new BuildPipeline(git, gh, PreCommand.CreateShell(), buildRuns, buildArtifacts, workRoot).Run(plan, confirmSecrets, new BuildReport(log, step, state), ct)` -> `BuildPipelineResult(Ok, Message, Repo, Type, Workflow, Folder, Artifacts, Open, FailedStep)`.
   Cancel and a declined secrets question throw `OperationCanceledException` (use inside `host.RunCancellableJobAsync`). After a run copy `Repo`, `Type`, `Workflow` back into the form (they may change). `Open` is a folder, an APK or an https address: hand it to the launcher. The host does the BUILD-09 checks (tools, sign-in, workflow scope, `gh auth setup-git`, project account) BEFORE `Run`. `plan.Login`/`UserId` come from the signed-in account.
 - Host API for the Build page: `host.RunCancellableJobAsync(title, ct => message)` (check `ct` between steps, throw `OperationCanceledException`), `host.CanCancel`, `host.CancelJob()`, `host.Dialogs.PickFileAsync(title, "zip")`, `PickFolderAsync`.
@@ -35,7 +37,7 @@ Read this after `AGENTS.md`. Open other files only when the task needs them. Rew
 - `rewrite/r.log` is an untracked build log. Leave it alone and do not commit it.
 
 ## Next
-1. Phase 3 (Commit & Build, `BUILD-*`). `BuildPipeline` is done. Next: the Build page (`Pages/Build/BuildViewModel` + view: BUILD-01 project card using `BuildSource.Inspect`, BUILD-06 build card, BUILD-07 checkboxes, BUILD-08 Go/Cancel via `RunCancellableJobAsync`, step bar), registered in `ShellViewModel` (section WORK, needsProject false, needsSignIn true). Then BUILD-09 checks, then the signing-key and Install-APK buttons (BUILD-05, 19).
+1. Phase 3: BUILD-09 checks before `Run` in `BuildViewModel.GoAsync` (tools, sign-in, workflow scope, `gh auth setup-git`, project account). Then the Android fields (app name, logo, crop, pre-command: BUILD-02/03/04), then the signing-key and Install-APK buttons (BUILD-05, 19).
 
 ## API for MIG-01
 - Accounts: `host.Gh.ListAccountRows()` -> `.Login`, `.IsActive`

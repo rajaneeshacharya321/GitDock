@@ -1,0 +1,194 @@
+using System.ComponentModel;
+using Avalonia.Threading;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using GitDock.App.Shell;
+using GitDock.Core;
+
+namespace GitDock.App.Pages.Build;
+
+/// <summary>Commit &amp; Build: the project card, the build card and the Go / Cancel button (BUILD-01, 06, 07, 08).</summary>
+public sealed partial class BuildViewModel : PageViewModel
+{
+    private readonly IShellHost _host;
+
+    public BuildViewModel(IShellHost host)
+    {
+        _host = host;
+        _host.PropertyChanged += OnHostChanged;
+    }
+
+    public override string Title => "Commit & Build";
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(GoCommand))]
+    private string _source = "";
+
+    [ObservableProperty] private string _repo = "";
+    [ObservableProperty] private bool _isPrivate = true;
+    [ObservableProperty] private string _message = "";
+
+    /// <summary>Index into the type list; the values match <see cref="BuildType"/>.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasWorkflow))]
+    [NotifyPropertyChangedFor(nameof(IsAndroid))]
+    private int _typeIndex;
+
+    [ObservableProperty] private string _workflow = AndroidWorkflow.DefaultFileName;
+    [ObservableProperty] private bool _publishRelease = true;
+    [ObservableProperty] private string _java = "";
+    [ObservableProperty] private string _gradle = "";
+    [ObservableProperty] private string _gradleTask = "";
+
+    [ObservableProperty] private bool _upload = true;
+    [ObservableProperty] private bool _build = true;
+    [ObservableProperty] private bool _pullFirst = true;
+    [ObservableProperty] private bool _openWhenDone = true;
+    [ObservableProperty] private bool _starter = true;
+
+    [ObservableProperty] private string _status = "";
+    [ObservableProperty] private string _steps = "";
+
+    public bool HasWorkflow => TypeIndex != (int)BuildType.CommitOnly;
+    public bool IsAndroid => TypeIndex == (int)BuildType.AndroidApk;
+    public bool IsRunning => _host.CanCancel;
+    public bool IsIdle => !_host.CanCancel;
+
+    private BuildType Type => (BuildType)TypeIndex;
+
+    private bool CanBrowse() => !_host.IsBusy;
+
+    [RelayCommand(CanExecute = nameof(CanBrowse))]
+    private async Task PickFolderAsync()
+    {
+        var path = await _host.Dialogs.PickFolderAsync("Project folder");
+        if (path != null) UseSource(path);
+    }
+
+    [RelayCommand(CanExecute = nameof(CanBrowse))]
+    private async Task PickZipAsync()
+    {
+        var path = await _host.Dialogs.PickFileAsync("Project ZIP", "zip");
+        if (path != null) UseSource(path);
+    }
+
+    /// <summary>A newly picked source gets its own repository name, not the previous one.</summary>
+    private void UseSource(string path)
+    {
+        Source = path;
+        Repo = "";
+        ReadSource();
+    }
+
+    /// <summary>Fills the form from the folder or ZIP in the source box.</summary>
+    [RelayCommand]
+    private void ReadSource()
+    {
+        SourceInfo? info;
+        try
+        {
+            info = BuildSource.Inspect(Source, Repo, Type, Workflow, OriginUrl);
+        }
+        catch (Exception ex)
+        {
+            _host.AddLog("Could not read the project: " + ex.Message);
+            return;
+        }
+        if (info == null) return;
+        Repo = info.Repo;
+        TypeIndex = (int)info.Type;
+        Workflow = info.Workflow;
+    }
+
+    private string? OriginUrl(string folder)
+    {
+        var result = _host.Git.Run(folder, "remote", "get-url", "origin");
+        return result.ExitCode == 0 ? result.Output.Trim() : null;
+    }
+
+    private bool CanGo() => !_host.IsBusy && !string.IsNullOrWhiteSpace(Source);
+
+    [RelayCommand(CanExecute = nameof(CanGo))]
+    private async Task GoAsync()
+    {
+        var login = _host.Login ?? "";
+        var plan = new BuildPlan(
+            Source.Trim(), Repo.Trim(), IsPrivate, Message, Type, Workflow,
+            Upload, Build, PullFirst, Starter, OpenWhenDone,
+            AppName: "", Logo: "", CropLogo: false, PreCommand: "",
+            new AndroidWorkflowOptions(Java, Gradle, GradleTask, Release: PublishRelease),
+            login, UserId: 0);
+
+        Steps = "";
+        Status = "";
+        BuildPipelineResult? result = null;
+
+        await _host.RunCancellableJobAsync("Commit & Build", token =>
+        {
+            var gh = GhClient.CreateRunner();
+            var account = new GhClient(gh).GetAccount(out var note);
+            if (account != null)
+            {
+                _ = long.TryParse(account.Id, out var id);
+                plan = plan with { Login = account.Login, UserId = id };
+            }
+            else if (note.Length > 0) Ui(() => _host.AddLog(note));
+
+            var pipeline = new BuildPipeline(_host.Git, gh, PreCommand.CreateShell(), new BuildRuns(gh),
+                new BuildArtifacts(gh), WorkRoot);
+            result = pipeline.Run(plan,
+                paths => _host.Dialogs.ConfirmFromBackground("Upload files that look like secrets?",
+                    string.Join(Environment.NewLine, paths), "Upload them"),
+                new BuildReport(
+                    line => Ui(() => _host.AddLog(line)),
+                    (step, state) => Ui(() => ShowStep(step, state)),
+                    text => Ui(() => Status = text)),
+                token);
+            return result.Message;
+        });
+
+        if (result == null)
+        {
+            Status = "Stopped. See the log.";
+            return;
+        }
+        Repo = result.Repo;
+        TypeIndex = (int)result.Type;
+        Workflow = result.Workflow;
+        if (result.Open is { } open) Show(open);
+    }
+
+    [RelayCommand]
+    private void Cancel() => _host.CancelJob();
+
+    private static string WorkRoot => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "GitDock", "work");
+
+    private static void Ui(Action action) => Dispatcher.UIThread.Post(action);
+
+    private void ShowStep(BuildStep step, StepState state)
+    {
+        var line = $"{(int)step}. {step}: {state}";
+        var lines = Steps.Split('\n', StringSplitOptions.RemoveEmptyEntries)
+            .Where(l => !l.StartsWith($"{(int)step}.", StringComparison.Ordinal))
+            .Append(line);
+        Steps = string.Join('\n', lines.Order(StringComparer.Ordinal));
+    }
+
+    private void Show(string open)
+    {
+        if (open.StartsWith("https://", StringComparison.OrdinalIgnoreCase)) _host.Launcher.OpenUrl(open);
+        else if (Directory.Exists(open)) _host.Launcher.OpenFolder(open);
+        else if (Path.GetDirectoryName(open) is { Length: > 0 } folder) _host.Launcher.OpenFolder(folder);
+    }
+
+    private void OnHostChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is not (nameof(IShellHost.IsBusy) or nameof(IShellHost.CanCancel))) return;
+        OnPropertyChanged(nameof(IsRunning));
+        OnPropertyChanged(nameof(IsIdle));
+        GoCommand.NotifyCanExecuteChanged();
+        PickFolderCommand.NotifyCanExecuteChanged();
+        PickZipCommand.NotifyCanExecuteChanged();
+    }
+}

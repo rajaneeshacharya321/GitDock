@@ -1,0 +1,85 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:GitDock.App.Pages.Build"
+             x:Class="GitDock.App.Pages.Build.BuildView"
+             x:DataType="vm:BuildViewModel">
+  <ScrollViewer>
+    <StackPanel Spacing="4" MaxWidth="760" HorizontalAlignment="Left">
+      <TextBlock Classes="pageTitle" Text="Commit &amp; Build" Margin="0,0,0,12" />
+
+      <Border Classes="card" IsEnabled="{Binding IsIdle}">
+        <StackPanel Spacing="8">
+          <TextBlock Classes="cardTitle" Text="Project" />
+          <TextBox x:Name="SourceBox" Text="{Binding Source}" PlaceholderText="Project folder or .zip file"
+                   ToolTip.Tip="The folder or ZIP you want to save to GitHub and build." />
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Content="Choose folder" Command="{Binding PickFolderCommand}"
+                    ToolTip.Tip="Pick the project folder." />
+            <Button Content="Choose ZIP" Command="{Binding PickZipCommand}"
+                    ToolTip.Tip="Pick a ZIP of the project. GitDock works on its own copy." />
+            <Button Content="Read project" Command="{Binding ReadSourceCommand}"
+                    ToolTip.Tip="Fills in the repository and build type from the path above. Changes nothing." />
+          </StackPanel>
+          <TextBox Text="{Binding Repo}" PlaceholderText="Repository: my-project or owner/my-project"
+                   ToolTip.Tip="The GitHub repository to use. It is created if it does not exist." />
+          <CheckBox Content="Private if new" IsChecked="{Binding IsPrivate}"
+                    ToolTip.Tip="A repository created now is visible only to you and people you invite." />
+          <TextBox Text="{Binding Message}" PlaceholderText="What did you change? (empty: Update and the date)"
+                   ToolTip.Tip="The note saved with this version." />
+        </StackPanel>
+      </Border>
+
+      <Border Classes="card" IsEnabled="{Binding IsIdle}">
+        <StackPanel Spacing="8">
+          <TextBlock Classes="cardTitle" Text="Build" />
+          <ComboBox SelectedIndex="{Binding TypeIndex}" MinWidth="260"
+                    ToolTip.Tip="What to do after saving your work.">
+            <ComboBoxItem Content="Commit and push only" />
+            <ComboBoxItem Content="Android APK" />
+            <ComboBoxItem Content="Existing workflow" />
+          </ComboBox>
+          <TextBox Text="{Binding Workflow}" PlaceholderText="Workflow file, for example build.yml"
+                   IsVisible="{Binding HasWorkflow}"
+                   ToolTip.Tip="The GitHub Actions file that does the build." />
+          <StackPanel Spacing="8" IsVisible="{Binding IsAndroid}">
+            <CheckBox Content="Publish to Releases" IsChecked="{Binding PublishRelease}"
+                      ToolTip.Tip="A new build file also puts the APK on the repository's Releases page." />
+            <Grid ColumnDefinitions="*,*,*" ColumnSpacing="8">
+              <TextBox Text="{Binding Java}" PlaceholderText="Java version"
+                       ToolTip.Tip="Leave empty for the usual version." />
+              <TextBox Grid.Column="1" Text="{Binding Gradle}" PlaceholderText="Gradle version"
+                       ToolTip.Tip="Leave empty for the usual version." />
+              <TextBox Grid.Column="2" Text="{Binding GradleTask}" PlaceholderText="Gradle task"
+                       ToolTip.Tip="Leave empty for the usual task." />
+            </Grid>
+          </StackPanel>
+          <WrapPanel>
+            <CheckBox Margin="0,0,16,0" Content="Commit &amp; push" IsChecked="{Binding Upload}"
+                      ToolTip.Tip="Save your changes and send them to GitHub. A build always does this." />
+            <CheckBox Margin="0,0,16,0" Content="Build on GitHub" IsChecked="{Binding Build}"
+                      IsVisible="{Binding HasWorkflow}" ToolTip.Tip="Run the build and download the result." />
+            <CheckBox Margin="0,0,16,0" Content="Pull first (rebase)" IsChecked="{Binding PullFirst}"
+                      ToolTip.Tip="Get newer changes from GitHub before sending yours." />
+            <CheckBox Margin="0,0,16,0" Content="Open folder when done" IsChecked="{Binding OpenWhenDone}"
+                      ToolTip.Tip="Shows the result when everything has finished." />
+            <CheckBox Content="Starter files" IsChecked="{Binding Starter}"
+                      ToolTip.Tip="Adds a README and a LICENSE if the project has none." />
+          </WrapPanel>
+        </StackPanel>
+      </Border>
+
+      <Border Classes="card">
+        <StackPanel Spacing="8">
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Classes="primary" Content="Go" Command="{Binding GoCommand}" IsVisible="{Binding IsIdle}"
+                    ToolTip.Tip="Starts the steps chosen above." />
+            <Button Content="Cancel" Command="{Binding CancelCommand}" IsVisible="{Binding IsRunning}"
+                    ToolTip.Tip="Stops after the current step. A build already started keeps running on GitHub." />
+          </StackPanel>
+          <TextBlock Text="{Binding Status}" TextWrapping="Wrap" />
+          <TextBlock Classes="muted" Text="{Binding Steps}" />
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

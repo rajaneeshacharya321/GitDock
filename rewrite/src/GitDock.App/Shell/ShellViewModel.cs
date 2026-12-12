@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.Input;
 using GitDock.App.Pages.Accounts;
+using GitDock.App.Pages.Build;
 using GitDock.App.Pages.Club;
 using GitDock.App.Pages.Flow;
 using GitDock.App.Pages.History;
@@ -22,6 +23,7 @@ public sealed class ShellViewModel : ObservableBase, IShellHost
         Pages = new PageRegistry()
             .Register(new PageDefinition("flow", "Simple flow", "WORK", false, false, () => new FlowViewModel(this)))
             .Register(new PageDefinition("history", "History & Branches", "WORK", true, false, () => new HistoryViewModel(this)))
+            .Register(new PageDefinition("build", "Commit & Build", "WORK", false, true, () => new BuildViewModel(this)))
             .Register(new PageDefinition("inbox", "Review inbox", "TEAM", true, true, () => new InboxViewModel(this)))
             .Register(new PageDefinition("pipeline", "Pipeline", "TEAM", true, true, () => new PipelineViewModel(this)))
             .Register(new PageDefinition("club", "Club setup", "TEAM", true, true, () => new ClubViewModel(this)))

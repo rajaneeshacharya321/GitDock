@@ -2,6 +2,8 @@
 
 ONE line per slice, newest first. The current state and next step are in `HANDOFF.md`.
 
+- 2026-12-12 BUILD-06/07/08: Build page wired (`Pages/Build`), App build 0 warnings, Core 739/739; not seen on screen, not run against GitHub.
+
 ## Log
 
 - 2026-12-12 BUILD pipeline: Core `BuildPipeline` (Check + Run: prepare, commit/push, build, download) with `BuildPlan`, `BuildReport`, `BuildPipelineResult`; 15 new tests (real git + bare remote via `pushInsteadOf`, fake gh). Core tests 739/739. Not run against real GitHub. Decisions: detached HEAD fails with a plain message; missing Android module only logs a skip, an unreadable logo fails. Files: Core/BuildPipeline.cs, tests/BuildPipelineTests.cs.
