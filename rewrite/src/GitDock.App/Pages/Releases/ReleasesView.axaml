@@ -1,0 +1,112 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:GitDock.App.Pages.Releases"
+             xmlns:core="using:GitDock.Core"
+             x:Class="GitDock.App.Pages.Releases.ReleasesView"
+             x:DataType="vm:ReleasesViewModel">
+  <ScrollViewer>
+    <StackPanel Spacing="4" MaxWidth="760" HorizontalAlignment="Left">
+      <TextBlock Classes="pageTitle" Text="Releases" Margin="0,0,0,12" />
+      <Border Classes="card">
+        <StackPanel Spacing="8">
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Classes="primary" Content="Refresh" Command="{Binding RefreshCommand}"
+                    ToolTip.Tip="Reads the latest releases from GitHub. Changes nothing." />
+            <Button Content="Open" Command="{Binding OpenCommand}"
+                    ToolTip.Tip="Shows the picked release in your browser, or the list of releases when none is picked." />
+            <Button Content="Copy link" Command="{Binding CopyLinkCommand}"
+                    ToolTip.Tip="Copies the web address of the picked release." />
+            <Button Content="Download files" Command="{Binding DownloadCommand}"
+                    ToolTip.Tip="Saves the files of the picked release into your Downloads folder." />
+          </StackPanel>
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Content="Add files" Command="{Binding UploadCommand}"
+                    ToolTip.Tip="Adds files to the picked release. A file with the same name is replaced." />
+            <Button Content="Edit" Command="{Binding EditCommand}"
+                    ToolTip.Tip="Changes the title, the notes or the draft and pre-release marks of the picked release." />
+            <Button Classes="danger" Content="Delete" Command="{Binding DeleteCommand}"
+                    ToolTip.Tip="Removes the picked release and its tag from GitHub." />
+          </StackPanel>
+          <ListBox ItemsSource="{Binding Rows}" SelectedItem="{Binding Selected}" MaxHeight="360"
+                   ToolTip.Tip="Pick a release.">
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="core:ReleaseRow">
+                <StackPanel>
+                  <TextBlock Text="{Binding Line}" />
+                  <StackPanel Orientation="Horizontal" Spacing="8">
+                    <TextBlock Classes="muted" Text="{Binding Kind}" />
+                    <TextBlock Classes="muted" Text="{Binding Published}" />
+                  </StackPanel>
+                </StackPanel>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+        </StackPanel>
+      </Border>
+
+      <Border Classes="card" IsVisible="{Binding IsEditing}">
+        <StackPanel Spacing="8">
+          <TextBlock Classes="cardTitle" Text="{Binding EditHeading}" />
+          <TextBlock Text="Title" />
+          <TextBox Text="{Binding EditTitle}" MinWidth="360" ToolTip.Tip="The name shown on GitHub." />
+          <TextBlock Text="Notes" />
+          <TextBox Text="{Binding EditNotes}" AcceptsReturn="True" MinHeight="100" MinWidth="360"
+                   ToolTip.Tip="What is new in this release." />
+          <CheckBox Content="Draft (not public yet)" IsChecked="{Binding EditDraft}"
+                    ToolTip.Tip="A draft is only visible to people who can write to the project." />
+          <CheckBox Content="Pre-release" IsChecked="{Binding EditPrerelease}"
+                    ToolTip.Tip="Marks the release as not final yet." />
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Classes="primary" Content="Save changes" Command="{Binding SaveEditCommand}"
+                    ToolTip.Tip="Sends the changes to GitHub." />
+            <Button Content="Cancel" Command="{Binding CancelEditCommand}"
+                    ToolTip.Tip="Closes this form without saving." />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+
+      <Border Classes="card">
+        <StackPanel Spacing="8">
+          <TextBlock Classes="cardTitle" Text="New release" />
+          <TextBlock Text="Version tag" />
+          <TextBox Text="{Binding NewTag}" MinWidth="360"
+                   ToolTip.Tip="The version name, for example v1.2.0. The next number is suggested after you press Refresh." />
+          <TextBlock Text="Title (optional)" />
+          <TextBox Text="{Binding NewTitle}" MinWidth="360" ToolTip.Tip="A short name shown on GitHub." />
+          <TextBlock Text="What is new" />
+          <TextBox Text="{Binding NewNotes}" AcceptsReturn="True" MinHeight="80" MinWidth="360"
+                   ToolTip.Tip="The release notes, in your own words." />
+          <CheckBox Content="Also write notes automatically from the changes" IsChecked="{Binding NewGenerate}"
+                    ToolTip.Tip="GitHub adds a list of what changed since the last release." />
+          <CheckBox Content="Save as draft (not public yet)" IsChecked="{Binding NewDraft}"
+                    ToolTip.Tip="Nobody outside the project sees a draft until you publish it on GitHub." />
+          <CheckBox Content="Mark as pre-release" IsChecked="{Binding NewPrerelease}"
+                    ToolTip.Tip="Shows that this version is not final yet." />
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Content="Attach files..." Command="{Binding AttachFilesCommand}"
+                    ToolTip.Tip="Pick files, for example an APK, that people can download from the release." />
+            <Button Content="Clear files" Command="{Binding ClearFilesCommand}"
+                    ToolTip.Tip="Forgets the picked files." />
+            <TextBlock Classes="muted" VerticalAlignment="Center" Text="{Binding AttachedText}" />
+          </StackPanel>
+          <Button Classes="primary" Content="Publish release" Command="{Binding PublishCommand}"
+                  ToolTip.Tip="Creates the release on GitHub. Everyone who can see the project can see it, unless it is a draft." />
+        </StackPanel>
+      </Border>
+
+      <Border Classes="card">
+        <StackPanel Spacing="8">
+          <TextBlock Classes="cardTitle" Text="Clean old builds" />
+          <TextBlock Classes="muted" TextWrapping="Wrap"
+                     Text="Deletes old releases named build-1, build-2 and so on, with their tags. The newest ones stay." />
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <TextBlock VerticalAlignment="Center" Text="Keep the newest" />
+            <TextBox Text="{Binding KeepText}" Width="60" ToolTip.Tip="How many build releases to keep." />
+            <Button Classes="danger" Content="Clean up" Command="{Binding CleanOldCommand}"
+                    ToolTip.Tip="Looks for old builds, then asks before it deletes anything." />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

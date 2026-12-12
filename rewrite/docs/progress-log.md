@@ -2,6 +2,7 @@
 
 ONE line per slice, newest first. The current state and next step are in `HANDOFF.md`.
 
+- 2026-12-12 REL-01..03: `ReleaseActions` (list, new, edit, upload, download, delete, clean old builds, link) + Releases page (section GITHUB, id `releases`); `IDialogService.PickFilesAsync` added; build 0 warnings, Core 846/846; not seen on screen, not run against GitHub.
 - 2026-12-12 ACT-04: `WorkflowControl` (list, start with ref and inputs, turn on/off) + "Start a workflow" card on the Actions page; `IShellHost.Branch` added; build 0 warnings, Core 821/821; not seen on screen, not run against GitHub.
 - 2026-12-12 ACT-03: download files, key failed lines, full log on the Actions page; build 0 warnings, Core 807/807; not seen on screen, not run against GitHub.
 - 2026-12-12 ACT-01/02: `ActionRuns` + Actions page (list, open, run again, cancel, delete); build 0 warnings, Core 806/806; not seen on screen, not run against GitHub.

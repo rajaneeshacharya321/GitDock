@@ -72,6 +72,13 @@ public sealed class WindowDialogService : IDialogService
         return files.Count > 0 ? files[0].Path.LocalPath : null;
     }
 
+    public async Task<IReadOnlyList<string>> PickFilesAsync(string title)
+    {
+        var files = await _owner.StorageProvider.OpenFilePickerAsync(
+            new Avalonia.Platform.Storage.FilePickerOpenOptions { Title = title, AllowMultiple = true });
+        return files.Select(f => f.Path.LocalPath).ToList();
+    }
+
     public async Task<bool> CopyTextAsync(string text)
     {
         if (_owner.Clipboard is not { } clipboard) return false;

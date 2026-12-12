@@ -92,9 +92,9 @@ Nothing is `[x]` yet, because nothing has been seen on screen by the user or run
 | ACT-02 | Refresh, Re-run, Cancel run, Delete run, Open | [u] | P0 | ps:307 | Gap: not seen on screen; not run against GitHub |
 | ACT-03 | Download artifacts, Failed log (key lines), Full log viewer | [u] | P0 | ps:1414 | A re-download goes to a new folder instead of replacing. Gap: long logs show only the end; not seen on screen; not run against GitHub |
 | ACT-04 | Run workflow (workflow, ref, inputs), Workflows (turn on/off) | [u] | P0 | ps:2505 | `WorkflowControl`, "Start a workflow" card on the Actions page (inline form instead of a popup). Gap: not seen on screen; not run against GitHub |
-| REL-01 | Table (tag, title, published, Release/Draft/Pre-release) | [ ] | P0 | ps:319, 1711 | |
-| REL-02 | New release (next version suggested, title, notes, auto-notes, draft, pre-release, attach files), Edit, Upload files | [ ] | P0 | ps:319 | |
-| REL-03 | Download, Delete (+tag), Clean old builds (keep newest N `build-<n>`), Open, Copy link | [ ] | P0 | ps:319 | |
+| REL-01 | Table (tag, title, published, Release/Draft/Pre-release) | [u] | P0 | ps:319, 1711 | `ReleaseActions.List`, Releases page. Gap: not seen on screen; not run against GitHub |
+| REL-02 | New release (next version suggested, title, notes, auto-notes, draft, pre-release, attach files), Edit, Upload files | [u] | P0 | ps:319 | `Create`, `Details`/`Edit`, `Upload`; forms are inline cards. Next tag comes from the release list (the PowerShell app used local git tags). Gap: not seen on screen; not run against GitHub |
+| REL-03 | Download, Delete (+tag), Clean old builds (keep newest N `build-<n>`), Open, Copy link | [u] | P0 | ps:319 | Download goes to a new folder each time. Clean-up asks first and can be cancelled. Gap: not seen on screen; not run against GitHub |
 | ISS-01 | Issues / Pull requests + open/closed/all; table (#, title, state/draft, author, labels or branch) | [ ] | P0 | ps:329, 1724 | |
 | ISS-02 | New issue, New PR (from current branch, pushes first), Comment, Close, Reopen | [ ] | P0 | ps:329 | |
 | ISS-03 | Merge PR (squash / merge commit / rebase, optionally delete branch) | [ ] | P0 | ps:329 | danger level 2; must respect club rules |

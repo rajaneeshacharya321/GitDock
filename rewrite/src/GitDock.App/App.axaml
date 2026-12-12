@@ -11,6 +11,7 @@
     xmlns:build="using:GitDock.App.Pages.Build"
     xmlns:repos="using:GitDock.App.Pages.Repos"
     xmlns:runs="using:GitDock.App.Pages.Runs"
+    xmlns:releases="using:GitDock.App.Pages.Releases"
              x:Class="GitDock.App.App"
              RequestedThemeVariant="Dark">
   <Application.DataTemplates>
@@ -46,6 +47,9 @@
     </DataTemplate>
     <DataTemplate DataType="runs:RunsViewModel">
       <runs:RunsView />
+    </DataTemplate>
+    <DataTemplate DataType="releases:ReleasesViewModel">
+      <releases:ReleasesView />
     </DataTemplate>
   </Application.DataTemplates>
   <Application.Resources>
