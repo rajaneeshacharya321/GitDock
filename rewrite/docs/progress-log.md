@@ -2,6 +2,7 @@
 
 ONE line per slice, newest first. The current state and next step are in `HANDOFF.md`.
 
+- 2026-12-12 REPO-02: "Use for project" (`ProjectOrigin.Use` sets origin after a confirm; the PowerShell app only saved the name); build 0 warnings, Core 804/804; not seen on screen.
 - 2026-12-12 REPO-06: copy clone link, Settings on GitHub, full-mirror backup (`RepoActions.Backup`), right-click menu on the list; Core 803/803; not seen on screen, not run against GitHub.
 - 2026-12-12 REPO-05: `RepoSettings` (read/save description, website, topics; default branch; transfer with typed full name) + two cards; Core 802/802, App build 0 warnings; not seen on screen, not run against GitHub.
 - 2026-12-12 REPO-04: `RepoSocial` (`ParseSpec`, fork, sync fork, star, watch) + "Fork, star and watch" card; archive switched to `gh api PATCH` like the PowerShell app; Core 785/785, App build 0 warnings; not seen on screen, not run against GitHub.

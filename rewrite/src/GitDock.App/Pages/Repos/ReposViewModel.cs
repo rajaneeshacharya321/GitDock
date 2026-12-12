@@ -31,6 +31,7 @@ public sealed partial class ReposViewModel : PageViewModel
     [NotifyCanExecuteChangedFor(nameof(OpenSettingsCommand))]
     [NotifyCanExecuteChangedFor(nameof(CopyLinkCommand))]
     [NotifyCanExecuteChangedFor(nameof(BackupCommand))]
+    [NotifyCanExecuteChangedFor(nameof(UseForProjectCommand))]
     [NotifyCanExecuteChangedFor(nameof(CloneCommand))]
     [NotifyCanExecuteChangedFor(nameof(ChangeVisibilityCommand))]
     [NotifyCanExecuteChangedFor(nameof(ToggleArchiveCommand))]
@@ -178,6 +179,28 @@ public sealed partial class ReposViewModel : PageViewModel
     }
 
     private bool CanChange() => !_host.IsBusy && Selected != null;
+
+    private bool CanUseForProject() => _host.CanAct && Selected != null;
+
+    /// <summary>Points the open project at the picked repository (level 2: asks first).</summary>
+    [RelayCommand(CanExecute = nameof(CanUseForProject))]
+    private async Task UseForProjectAsync()
+    {
+        if ((Owner ?? _host.Login) is not { Length: > 0 } owner || Selected is not { } row) return;
+        var now = _host.GitHubRepoFullName;
+        if (!await _host.Dialogs.ConfirmAsync("Use for project",
+                (now == null ? "" : $"The open project points at {now}. ")
+                + $"Point it at {owner}/{row.Name}? Pushes and pulls will use that repository.", "Use it"))
+            return;
+        var changed = false;
+        await _host.RunProjectJobAsync("Use for project", project =>
+        {
+            var result = ProjectOrigin.Use(_host.Git, project.Directory, owner, row.Name);
+            changed = result.Ok;
+            return result.Message;
+        });
+        if (changed) await _host.CheckAccountAsync();
+    }
 
     private async Task<RepoManageResult?> ChangeAsync(string title, Func<RepoManage, string, RepoManageResult> action)
     {
@@ -438,6 +461,8 @@ public sealed partial class ReposViewModel : PageViewModel
 
     private void OnHostChanged(object? sender, PropertyChangedEventArgs e)
     {
+        if (e.PropertyName is nameof(IShellHost.CanAct) or nameof(IShellHost.IsBusy))
+            UseForProjectCommand.NotifyCanExecuteChanged();
         if (e.PropertyName != nameof(IShellHost.IsBusy)) return;
         LoadCommand.NotifyCanExecuteChanged();
         CreateCommand.NotifyCanExecuteChanged();

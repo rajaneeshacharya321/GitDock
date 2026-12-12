@@ -19,6 +19,8 @@
                     ToolTip.Tip="Downloads the selected repository and makes it your open project." />
           </StackPanel>
           <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Content="Use for project" Command="{Binding UseForProjectCommand}"
+                    ToolTip.Tip="Points your open project at the selected repository." />
             <Button Content="Copy clone link" Command="{Binding CopyLinkCommand}"
                     ToolTip.Tip="Copies the address used to download this repository." />
             <Button Content="Settings on GitHub" Command="{Binding OpenSettingsCommand}"
@@ -30,6 +32,7 @@
                    ToolTip.Tip="Pick a repository.">
             <ListBox.ContextMenu>
               <ContextMenu>
+                <MenuItem Header="Use for project" Command="{Binding UseForProjectCommand}" ToolTip.Tip="Points your open project at it." />
                 <MenuItem Header="Open on GitHub" Command="{Binding OpenCommand}" ToolTip.Tip="Opens it in your browser." />
                 <MenuItem Header="Clone and open" Command="{Binding CloneCommand}" ToolTip.Tip="Downloads it and opens it." />
                 <MenuItem Header="Copy clone link" Command="{Binding CopyLinkCommand}" ToolTip.Tip="Copies its address." />
