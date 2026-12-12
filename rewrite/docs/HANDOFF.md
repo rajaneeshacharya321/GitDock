@@ -3,9 +3,11 @@
 Read this after `AGENTS.md`. Open other files only when the task needs them. Rewrite the "State" and "Next" parts after every commit. Keep this file under 60 lines.
 
 ## State
-- Last code commit: Build page (`Pages/Build`). App builds with 0 warnings, Core tests 739/739 on 2026-12-12.
+- Last code commit: BUILD-09 (`BuildPreflight`, wired into Go). App builds with 0 warnings, Core tests 745/745 on 2026-12-12.
+- BUILD-09 gap: no switch to a project's saved account (nothing stores one yet).
 - Build page is `[u]`: project card, build card, Go/Cancel, step lines. Pipeline log/step callbacks are posted to the UI thread. Never run against real GitHub.
-  Not on the page yet: app name, logo + crop, pre-command, branch label. ZIP work folder is `%LOCALAPPDATA%/GitDock/work`.
+  Not on the page yet: logo preview, branch label. ZIP work folder is `%LOCALAPPDATA%/GitDock/work`.
+  A property named like a Core class (`PreCommand`) hides the class inside the view model; it is `BeforeCommand`.
 - BuildPipeline: `BuildPipeline.Check(plan)` -> first problem text or null. `new BuildPipeline(git, gh, PreCommand.CreateShell(), buildRuns, buildArtifacts, workRoot).Run(plan, confirmSecrets, new BuildReport(log, step, state), ct)` -> `BuildPipelineResult(Ok, Message, Repo, Type, Workflow, Folder, Artifacts, Open, FailedStep)`.
   Cancel and a declined secrets question throw `OperationCanceledException` (use inside `host.RunCancellableJobAsync`). After a run copy `Repo`, `Type`, `Workflow` back into the form (they may change). `Open` is a folder, an APK or an https address: hand it to the launcher. The host does the BUILD-09 checks (tools, sign-in, workflow scope, `gh auth setup-git`, project account) BEFORE `Run`. `plan.Login`/`UserId` come from the signed-in account.
 - Host API for the Build page: `host.RunCancellableJobAsync(title, ct => message)` (check `ct` between steps, throw `OperationCanceledException`), `host.CanCancel`, `host.CancelJob()`, `host.Dialogs.PickFileAsync(title, "zip")`, `PickFolderAsync`.
@@ -37,7 +39,7 @@ Read this after `AGENTS.md`. Open other files only when the task needs them. Rew
 - `rewrite/r.log` is an untracked build log. Leave it alone and do not commit it.
 
 ## Next
-1. Phase 3: BUILD-09 checks before `Run` in `BuildViewModel.GoAsync` (tools, sign-in, workflow scope, `gh auth setup-git`, project account). Then the Android fields (app name, logo, crop, pre-command: BUILD-02/03/04), then the signing-key and Install-APK buttons (BUILD-05, 19).
+1. Phase 3: the signing-key and Install-APK / APK folder buttons on the Build page (BUILD-05, 19).
 
 ## API for MIG-01
 - Accounts: `host.Gh.ListAccountRows()` -> `.Login`, `.IsActive`

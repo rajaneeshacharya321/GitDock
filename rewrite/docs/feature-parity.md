@@ -48,14 +48,14 @@ Nothing is `[x]` yet, because nothing has been seen on screen by the user or run
 | ID | Feature | St | Pri | PS | Gap / upgrade |
 |---|---|---|---|---|---|
 | BUILD-01 | Project card: source folder or ZIP, repo (name or owner/name, validated), private-if-new, branch label, commit message (default "Update <date>") | [c] | P0 | ps:224, 1045 | detect Android project and workflows; repo from origin; name from folder/ZIP. `BuildSource.Inspect(source, typedRepo, type, workflow, remoteUrl)` -> `SourceInfo`; `WorkFolder`, `SafeName`. Gap: UI card; default message "Update <date>" and branch label still to do |
-| BUILD-02 | Run command inside the project before commit | [c] | P0 | ps:1219 | `PreCommand(shell).Run(cmd, folder)`; Gap: UI, log of its lines |
-| BUILD-03 | Android app name | [c] | P0 | ps:1172 | `AndroidApp.FindMain/SetName`; also finds the version-catalog plugin form; Gap: UI field |
-| BUILD-04 | Logo -> ic_launcher + round at every density, preview, crop-to-fill, adaptive-icon warning | [c] | P0 | ps:912-940 | `LogoIcons.Apply(folder, logo, crop)` -> `IconResult(Ok, Message, Written, Note)`; Gap: UI field, preview, crop box |
+| BUILD-02 | Run command inside the project before commit | [u] | P0 | ps:1219 | `PreCommand(shell).Run(cmd, folder)`; Gap: not seen on screen |
+| BUILD-03 | Android app name | [u] | P0 | ps:1172 | `AndroidApp.FindMain/SetName`; also finds the version-catalog plugin form; Gap: not seen on screen |
+| BUILD-04 | Logo -> ic_launcher + round at every density, preview, crop-to-fill, adaptive-icon warning | [u] | P0 | ps:912-940 | `LogoIcons.Apply(folder, logo, crop)` -> `IconResult(Ok, Message, Written, Note)`; Gap: preview; not seen on screen |
 | BUILD-05 | Create signing key (keytool debug key, reused) | [c] | P0 | ps:1172 | |
 | BUILD-06 | Build card: type (commit&push / Android APK / existing workflow), workflow file, Publish to Releases, Java, Gradle, task | [u] | P0 | ps:224, 1251 | Gap: not seen on screen |
 | BUILD-07 | Checkboxes: Commit & push, Build on GitHub, Pull first (rebase), Open folder when done, Starter files | [u] | P0 | ps:224 | Gap: not seen on screen |
 | BUILD-08 | Go button relabels itself and turns into Cancel | [u] | P0 | ps:1664 | Go and Cancel are two buttons that swap; Gap: not seen on screen |
-| BUILD-09 | Tool + sign-in + workflow-scope check, switch to project's account, `gh auth setup-git` | [ ] | P0 | ps:1428 | |
+| BUILD-09 | Tool + sign-in + workflow-scope check, switch to project's account, `gh auth setup-git` | [u] | P0 | ps:1428 | Core `BuildPreflight.Check`, wired into Go. Gap: switching to the project's saved account (the rewrite stores none yet); not run for real |
 | BUILD-10 | Create repo (private/public) or link existing; line fresh local history up | [c] | P0 | ps:1337 | |
 | BUILD-11 | ZIP: unwrap single top folder, mirror into working copy keeping signing key | [c] | P0 | ps:1126 | Core `ZipMirror.Apply(zip, dest)` -> `MirrorResult(Ok, Message, Lines)`; managed mirror, keeps `.git` and both signing-key paths; Gap: no UI yet |
 | BUILD-12 | Generate .gitignore by project kind (Android, Node, C/C++, Python, general) | [c] | P0 | ps:1228 | Core `GitIgnoreTemplates.EnsureExists(dir)`; Gap: no UI yet |

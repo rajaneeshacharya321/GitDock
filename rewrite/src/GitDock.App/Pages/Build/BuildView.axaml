@@ -52,7 +52,19 @@
               <TextBox Grid.Column="2" Text="{Binding GradleTask}" PlaceholderText="Gradle task"
                        ToolTip.Tip="Leave empty for the usual task." />
             </Grid>
+            <TextBox Text="{Binding AppName}" PlaceholderText="App name (empty: keep the current one)"
+                     ToolTip.Tip="The name shown under the app's icon. Also names the APK file." />
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+              <TextBox Text="{Binding Logo}" PlaceholderText="Logo picture (empty: keep the current icon)"
+                       ToolTip.Tip="A picture to make the app icon from." />
+              <Button Grid.Column="1" Content="Choose logo" Command="{Binding PickLogoCommand}"
+                      ToolTip.Tip="Pick the picture for the app icon." />
+            </Grid>
+            <CheckBox Content="Crop logo to fill" IsChecked="{Binding CropLogo}"
+                      ToolTip.Tip="Cuts the edges so the picture fills the whole icon." />
           </StackPanel>
+          <TextBox Text="{Binding BeforeCommand}" PlaceholderText="Command to run first (optional)"
+                   ToolTip.Tip="Runs inside the project before it is saved, for example npm run build." />
           <WrapPanel>
             <CheckBox Margin="0,0,16,0" Content="Commit &amp; push" IsChecked="{Binding Upload}"
                       ToolTip.Tip="Save your changes and send them to GitHub. A build always does this." />

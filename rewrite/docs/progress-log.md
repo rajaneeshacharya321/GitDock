@@ -2,6 +2,8 @@
 
 ONE line per slice, newest first. The current state and next step are in `HANDOFF.md`.
 
+- 2026-12-12 BUILD-02/03/04 UI: command, app name, logo + crop on the Build page; logo preview still missing; App build 0 warnings.
+- 2026-12-12 BUILD-09: `BuildPreflight` (Core + 6 test cases) wired into Go; project-account switch still missing; Core 745/745.
 - 2026-12-12 BUILD-06/07/08: Build page wired (`Pages/Build`), App build 0 warnings, Core 739/739; not seen on screen, not run against GitHub.
 
 ## Log

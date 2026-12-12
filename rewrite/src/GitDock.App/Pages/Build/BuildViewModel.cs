@@ -39,6 +39,10 @@ public sealed partial class BuildViewModel : PageViewModel
     [ObservableProperty] private string _java = "";
     [ObservableProperty] private string _gradle = "";
     [ObservableProperty] private string _gradleTask = "";
+    [ObservableProperty] private string _appName = "";
+    [ObservableProperty] private string _logo = "";
+    [ObservableProperty] private bool _cropLogo;
+    [ObservableProperty] private string _beforeCommand = "";
 
     [ObservableProperty] private bool _upload = true;
     [ObservableProperty] private bool _build = true;
@@ -70,6 +74,13 @@ public sealed partial class BuildViewModel : PageViewModel
     {
         var path = await _host.Dialogs.PickFileAsync("Project ZIP", "zip");
         if (path != null) UseSource(path);
+    }
+
+    [RelayCommand(CanExecute = nameof(CanBrowse))]
+    private async Task PickLogoAsync()
+    {
+        var path = await _host.Dialogs.PickFileAsync("Logo picture", "png", "jpg", "jpeg", "webp");
+        if (path != null) Logo = path;
     }
 
     /// <summary>A newly picked source gets its own repository name, not the previous one.</summary>
@@ -115,7 +126,8 @@ public sealed partial class BuildViewModel : PageViewModel
         var plan = new BuildPlan(
             Source.Trim(), Repo.Trim(), IsPrivate, Message, Type, Workflow,
             Upload, Build, PullFirst, Starter, OpenWhenDone,
-            AppName: "", Logo: "", CropLogo: false, PreCommand: "",
+            AppName: IsAndroid ? AppName.Trim() : "", Logo: IsAndroid ? Logo.Trim() : "", CropLogo,
+            PreCommand: BeforeCommand.Trim(),
             new AndroidWorkflowOptions(Java, Gradle, GradleTask, Release: PublishRelease),
             login, UserId: 0);
 
@@ -126,13 +138,23 @@ public sealed partial class BuildViewModel : PageViewModel
         await _host.RunCancellableJobAsync("Commit & Build", token =>
         {
             var gh = GhClient.CreateRunner();
-            var account = new GhClient(gh).GetAccount(out var note);
-            if (account != null)
+            var build = plan.Build && plan.Type != BuildType.CommitOnly;
+            if (plan.Upload || build)
             {
-                _ = long.TryParse(account.Id, out var id);
-                plan = plan with { Login = account.Login, UserId = id };
+                Ui(() => Status = "Checking tools...");
+                var ready = BuildPreflight.Check(build,
+                    () => ToolVersions.ReadGit(_host.Git),
+                    () => ToolVersions.ReadGh(gh),
+                    () =>
+                    {
+                        var account = new GhClient(gh).GetAccount(out var note);
+                        return (account, note);
+                    },
+                    () => gh.Run(AppContext.BaseDirectory, "auth", "setup-git"));
+                if (!ready.Ok) return ready.Message;
+                plan = plan with { Login = ready.Login, UserId = ready.UserId };
+                token.ThrowIfCancellationRequested();
             }
-            else if (note.Length > 0) Ui(() => _host.AddLog(note));
 
             var pipeline = new BuildPipeline(_host.Git, gh, PreCommand.CreateShell(), new BuildRuns(gh),
                 new BuildArtifacts(gh), WorkRoot);
@@ -190,5 +212,6 @@ public sealed partial class BuildViewModel : PageViewModel
         GoCommand.NotifyCanExecuteChanged();
         PickFolderCommand.NotifyCanExecuteChanged();
         PickZipCommand.NotifyCanExecuteChanged();
+        PickLogoCommand.NotifyCanExecuteChanged();
     }
 }
