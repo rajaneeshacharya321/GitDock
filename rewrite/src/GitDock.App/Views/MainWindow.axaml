@@ -13,7 +13,8 @@
     </Style>
   </Window.Styles>
   <DockPanel Margin="16">
-    <StackPanel DockPanel.Dock="Left" Width="170" Margin="0,0,16,0" Spacing="6">
+    <ScrollViewer DockPanel.Dock="Left" Width="182" Margin="0,0,16,0" HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Margin="0,0,12,0" Spacing="6">
       <TextBlock Text="GitDock" FontSize="18" FontWeight="SemiBold" />
       <ItemsControl ItemsSource="{Binding NavSections}">
         <ItemsControl.ItemTemplate>
@@ -35,6 +36,7 @@
         </ItemsControl.ItemTemplate>
       </ItemsControl>
     </StackPanel>
+    </ScrollViewer>
     <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="8">
       <TextBox Width="520" Text="{Binding RepoPath}" PlaceholderText="Repository folder" />
       <Button Name="BrowseButton" Content="Browse…" />
@@ -48,6 +50,8 @@
     </StackPanel>
     <Grid DockPanel.Dock="Bottom" Margin="0,12,0,0" ColumnDefinitions="*,Auto,Auto" Height="120">
       <ListBox Grid.Column="0" ItemsSource="{Binding Log}" />
+      <Button Grid.Column="1" Content="Copy log" Command="{Binding CopyLogCommand}" VerticalAlignment="Top"
+              Margin="8,0,0,0" ToolTip.Tip="Copies these lines, to paste into a message." />
     </Grid>
     <!-- The page shown now; each page is built from the page list (Shell/PageRegistry) -->
     <ContentControl Margin="0,12,0,0" Content="{Binding CurrentPage}" />

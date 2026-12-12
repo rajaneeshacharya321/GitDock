@@ -1,0 +1,25 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:GitDock.App.Pages.Activity"
+             x:Class="GitDock.App.Pages.Activity.ActivityView"
+             x:DataType="vm:ActivityViewModel">
+  <ScrollViewer>
+    <StackPanel Spacing="4" MaxWidth="760" HorizontalAlignment="Left">
+      <TextBlock Classes="pageTitle" Text="Activity" Margin="0,0,0,12" />
+      <Border Classes="card">
+        <StackPanel Spacing="8">
+          <TextBlock Classes="muted" TextWrapping="Wrap" Text="What GitDock did, newest first. Kept on this computer." />
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Classes="primary" Content="Refresh" Command="{Binding RefreshCommand}"
+                    ToolTip.Tip="Reads the log again." />
+            <Button Content="Open folder" Command="{Binding OpenFolderCommand}"
+                    ToolTip.Tip="Opens the folder that holds activity.log." />
+            <Button Content="Copy" Command="{Binding CopyCommand}"
+                    ToolTip.Tip="Copies the lines shown here, to paste into a message." />
+          </StackPanel>
+          <ListBox ItemsSource="{Binding Lines}" MaxHeight="480" ToolTip.Tip="The newest 500 lines." />
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.Input;
 using GitDock.App.Pages.Accounts;
+using GitDock.App.Pages.Activity;
 using GitDock.App.Pages.Build;
 using GitDock.App.Pages.Club;
 using GitDock.App.Pages.Explore;
@@ -43,12 +44,25 @@ public sealed class ShellViewModel : ObservableBase, IShellHost
             .Register(new PageDefinition("club", "Club setup", "TEAM", true, true, () => new ClubViewModel(this)))
             .Register(new PageDefinition("people", "People", "TEAM", true, true, () => new PeopleViewModel(this)))
             .Register(new PageDefinition("accounts", "Accounts", "ACCOUNTS", false, false, () => new AccountsViewModel(this)))
+            .Register(new PageDefinition("activity", "Activity", "MORE", false, false, () => new ActivityViewModel(this, _activity)))
             .Register(new PageDefinition("migrate", "Migrate", "ACCOUNTS", false, true, () => new MigrateViewModel(this)));
         NavSections = Pages.Sections
             .Select(g => new NavSection(g.Key, g.Select(d => new NavItem(d)).ToList()))
             .ToList();
         ShowPageCommand = new RelayCommand<string>(id => { if (id != null) ShowPage(id); });
+        CopyLogCommand = new AsyncRelayCommand(CopyLogAsync);
         ShowPage("flow");
+    }
+
+    private readonly ActivityLog _activity = ActivityLog.Default();
+
+    /// <summary>Copies the log shown at the bottom of the window.</summary>
+    public IAsyncRelayCommand CopyLogCommand { get; }
+
+    private async Task CopyLogAsync()
+    {
+        var ok = await Dialogs.CopyTextAsync(string.Join('\n', Log.Reverse()));
+        if (!ok) AddLog("Could not copy the log.");
     }
 
     /// <summary>The pages of the app; the sidebar is generated from it.</summary>
@@ -311,5 +325,10 @@ public sealed class ShellViewModel : ObservableBase, IShellHost
         return ok;
     }
 
-    public void AddLog(string line) => Log.Insert(0, line);
+    public void AddLog(string line)
+    {
+        var safe = ActivityLog.Redact(line);
+        _activity.Append(safe);
+        Log.Insert(0, $"[{DateTime.Now:HH:mm:ss}] {safe}");
+    }
 }

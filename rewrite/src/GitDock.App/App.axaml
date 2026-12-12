@@ -16,6 +16,7 @@
     xmlns:gists="using:GitDock.App.Pages.Gists"
     xmlns:settings="using:GitDock.App.Pages.Settings"
     xmlns:explore="using:GitDock.App.Pages.Explore"
+    xmlns:activity="using:GitDock.App.Pages.Activity"
              x:Class="GitDock.App.App"
              RequestedThemeVariant="Dark">
   <Application.DataTemplates>
@@ -66,6 +67,9 @@
     </DataTemplate>
     <DataTemplate DataType="explore:ExploreViewModel">
       <explore:ExploreView />
+    </DataTemplate>
+    <DataTemplate DataType="activity:ActivityViewModel">
+      <activity:ActivityView />
     </DataTemplate>
   </Application.DataTemplates>
   <Application.Resources>
