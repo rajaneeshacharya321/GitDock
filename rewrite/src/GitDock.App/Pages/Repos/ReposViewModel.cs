@@ -27,7 +27,14 @@ public sealed partial class ReposViewModel : PageViewModel
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(OpenCommand))]
+    [NotifyCanExecuteChangedFor(nameof(CloneCommand))]
     private RepoRow? _selected;
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(CreateCommand))]
+    private string _newName = "";
+
+    [ObservableProperty] private bool _newIsPrivate = true;
 
     partial void OnOwnerChanged(string? value) => Rows = [];
 
@@ -61,6 +68,46 @@ public sealed partial class ReposViewModel : PageViewModel
     [RelayCommand(CanExecute = nameof(CanOpen))]
     private void Open() => _host.Launcher.OpenUrl(Selected!.Url);
 
+    private bool CanCreate() => !_host.IsBusy && NewName.Trim().Length > 0;
+
+    [RelayCommand(CanExecute = nameof(CanCreate))]
+    private async Task CreateAsync()
+    {
+        if ((Owner ?? _host.Login) is not { Length: > 0 } owner) return;
+        var name = NewName.Trim();
+        var isPrivate = NewIsPrivate;
+        if (!isPrivate && !await _host.Dialogs.ConfirmAsync("Create a public repository?",
+                $"Everyone on the internet will be able to see {owner}/{name}.", "Create public"))
+            return;
+        var created = false;
+        await _host.RunJobAsync("New repository", () =>
+        {
+            var result = new RepoActions(GhClient.CreateRunner()).Create(owner, name, isPrivate);
+            created = result.Ok;
+            return result.Message;
+        });
+        if (!created) return;
+        NewName = "";
+        await LoadAsync();
+    }
+
+    private bool CanClone() => !_host.IsBusy && Selected != null;
+
+    [RelayCommand(CanExecute = nameof(CanClone))]
+    private async Task CloneAsync()
+    {
+        if ((Owner ?? _host.Login) is not { Length: > 0 } owner || Selected is not { } row) return;
+        var parent = await _host.Dialogs.PickFolderAsync("Folder to put the repository in");
+        if (parent == null) return;
+        RepoActionResult? result = null;
+        await _host.RunJobAsync("Clone", () =>
+        {
+            result = new RepoActions(GhClient.CreateRunner()).Clone(owner, row.Name, parent);
+            return result.Message;
+        });
+        if (result?.Folder is { } folder) _host.Open(folder);
+    }
+
     public override void OnSessionReset()
     {
         Owners = [];
@@ -70,6 +117,9 @@ public sealed partial class ReposViewModel : PageViewModel
 
     private void OnHostChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(IShellHost.IsBusy)) LoadCommand.NotifyCanExecuteChanged();
+        if (e.PropertyName != nameof(IShellHost.IsBusy)) return;
+        LoadCommand.NotifyCanExecuteChanged();
+        CreateCommand.NotifyCanExecuteChanged();
+        CloneCommand.NotifyCanExecuteChanged();
     }
 }

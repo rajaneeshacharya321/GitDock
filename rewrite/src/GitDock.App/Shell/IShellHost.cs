@@ -18,6 +18,9 @@ public interface IShellHost : INotifyPropertyChanged
     IExternalLauncher Launcher { get; }
     bool IsBusy { get; }
 
+    /// <summary>Makes a folder the open project.</summary>
+    void Open(string path);
+
     /// <summary>True when a project is open and no job is running (what most project buttons need).</summary>
     bool CanAct { get; }
 

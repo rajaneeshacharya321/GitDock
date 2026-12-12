@@ -15,6 +15,8 @@
                     ToolTip.Tip="Reads the list from GitHub. Changes nothing." />
             <Button Content="Open on GitHub" Command="{Binding OpenCommand}"
                     ToolTip.Tip="Opens the selected repository in your browser." />
+            <Button Content="Clone and open" Command="{Binding CloneCommand}"
+                    ToolTip.Tip="Downloads the selected repository and makes it your open project." />
           </StackPanel>
           <ListBox ItemsSource="{Binding Rows}" SelectedItem="{Binding Selected}" MaxHeight="460"
                    ToolTip.Tip="Pick a repository.">
@@ -28,6 +30,14 @@
               </DataTemplate>
             </ListBox.ItemTemplate>
           </ListBox>
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <TextBox Text="{Binding NewName}" PlaceholderText="New repository name" MinWidth="260"
+                     ToolTip.Tip="Created under the owner chosen above." />
+            <CheckBox Content="Private" IsChecked="{Binding NewIsPrivate}"
+                      ToolTip.Tip="Only you and people you invite can see it." />
+            <Button Content="Create" Command="{Binding CreateCommand}"
+                    ToolTip.Tip="Creates the repository on GitHub." />
+          </StackPanel>
         </StackPanel>
       </Border>
     </StackPanel>

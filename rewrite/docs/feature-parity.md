@@ -83,7 +83,7 @@ Nothing is `[x]` yet, because nothing has been seen on screen by the user or run
 | ID | Feature | St | Pri | PS | Gap / upgrade |
 |---|---|---|---|---|---|
 | REPO-01 | Owner box ((me) + orgs); table repository, visibility, updated, description | [u] | P0 | ps:286, 2397 | `RepoList`, `Pages/Repos`; not seen on screen |
-| REPO-02 | New repo, Clone (adds as project), Use for project, Open | [ ] | P0 | ps:2409 | |
+| REPO-02 | New repo, Clone (adds as project), Use for project, Open | [u] | P0 | ps:2409 | `RepoActions`; new and clone-and-open wired. Gap: "Use for project"; not seen on screen |
 | REPO-03 | Visibility (public warning), Delete (type full name, delete_repo scope), Rename, Archive/Unarchive | [ ] | P0 | ps:286 | danger levels |
 | REPO-04 | Fork (name or link), Sync fork, Star/Unstar, Watch/Stop watching | [ ] | P0 | ps:286 | |
 | REPO-05 | Description/website/topics, Change default branch, Transfer ownership | [ ] | P0 | ps:286 | |
