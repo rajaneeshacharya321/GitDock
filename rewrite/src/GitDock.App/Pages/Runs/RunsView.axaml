@@ -44,6 +44,36 @@
           </ListBox>
         </StackPanel>
       </Border>
+      <Border Classes="card">
+        <StackPanel Spacing="8">
+          <TextBlock Classes="cardTitle" Text="Start a workflow" />
+          <TextBlock Classes="muted" TextWrapping="Wrap"
+                     Text="Starts a workflow by hand. Its file needs &quot;workflow_dispatch&quot; to allow that." />
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Classes="primary" Content="Load workflows" Command="{Binding LoadWorkflowsCommand}"
+                    ToolTip.Tip="Reads the workflows of this repository from GitHub. Changes nothing." />
+            <Button Content="Turn on" Command="{Binding TurnOnCommand}"
+                    ToolTip.Tip="Lets the picked workflow run again." />
+            <Button Content="Turn off" Command="{Binding TurnOffCommand}"
+                    ToolTip.Tip="Stops the picked workflow from running until you turn it on." />
+          </StackPanel>
+          <ComboBox ItemsSource="{Binding Workflows}" SelectedItem="{Binding SelectedWorkflow}" MinWidth="360"
+                    ToolTip.Tip="Pick the workflow.">
+            <ComboBox.ItemTemplate>
+              <DataTemplate x:DataType="core:WorkflowInfo">
+                <TextBlock Text="{Binding Label}" />
+              </DataTemplate>
+            </ComboBox.ItemTemplate>
+          </ComboBox>
+          <TextBlock Text="Branch or tag to run on" />
+          <TextBox Text="{Binding StartRef}" MinWidth="360" ToolTip.Tip="The branch or tag the workflow runs on." />
+          <TextBlock Text="Inputs, one name=value per line (optional)" />
+          <TextBox Text="{Binding StartInputs}" AcceptsReturn="True" MinHeight="60" MinWidth="360"
+                   ToolTip.Tip="Only for workflows that ask for inputs. Example: mode=fast" />
+          <Button Classes="primary" Content="Start workflow" Command="{Binding StartWorkflowCommand}"
+                  ToolTip.Tip="Starts the picked workflow on GitHub." />
+        </StackPanel>
+      </Border>
     </StackPanel>
   </ScrollViewer>
 </UserControl>

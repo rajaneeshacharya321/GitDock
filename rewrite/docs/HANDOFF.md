@@ -3,7 +3,7 @@
 Read this after `AGENTS.md`. Open other files only when the task needs them. Rewrite the "State" and "Next" parts after every commit. Keep this file under 60 lines.
 
 ## State
-- Last code commit: ACT-03 (download, failed lines, full log in `ActionRuns`). Core tests 807/807 on 2026-12-12. `dotnet test` does not build the app: run `dotnet build` too.
+- Last code commit: ACT-04 (`WorkflowControl`: `List`, `Run(repo, id, ref, inputsText)`, `SetEnabled`; `Check(ref, inputs)`; inline "Start a workflow" card on the Actions page; `IShellHost.Branch`). Core tests 821/821 on 2026-12-12. `dotnet test` does not build the app: run `dotnet build` too.
 - REPO-06 is `[u]`: `RepoActions.Backup(owner, name, parent)`, `host.Dialogs.CopyTextAsync`. Gap: "Settings..." opens GitHub until the Settings page is ported.
 - REPO-05: `new RepoSettings(GhClient.CreateRunner())` -> `Read(full)` (`RepoDetailsResult.Details`), `Save(full, desc, site, topicsText)`, `SetDefaultBranch(full, branch)`, `Transfer(full, owner, typedFull)`; `ParseTopics`, `IsValidBranch`.
 - REPO-04: `new RepoSocial(GhClient.CreateRunner())` -> `Fork(text)`, `SyncFork(full)`, `SetStar(full, bool)`, `SetWatch(full, bool)` -> `RepoManageResult`; `RepoSocial.ParseSpec(text)` -> "owner/name" or null (links ok). Page helper `SocialAsync`.
@@ -43,7 +43,7 @@ Read this after `AGENTS.md`. Open other files only when the task needs them. Rew
 - `rewrite/r.log` is an untracked build log. Leave it alone and do not commit it.
 
 ## Next
-1. ACT-04 (run workflow, turn workflows on/off).
+1. REL-01 (releases table, Core `Releases.List` + page), then REL-02, REL-03.
 
 ## API for MIG-01
 - Accounts: `host.Gh.ListAccountRows()` -> `.Login`, `.IsActive`

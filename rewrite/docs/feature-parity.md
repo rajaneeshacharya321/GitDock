@@ -91,7 +91,7 @@ Nothing is `[x]` yet, because nothing has been seen on screen by the user or run
 | ACT-01 | Runs table (#, workflow, title, branch, coloured result, started) | [u] | P0 | ps:307, 1698 | `ActionRuns`, Actions page (list). Gap: result not coloured; not seen on screen |
 | ACT-02 | Refresh, Re-run, Cancel run, Delete run, Open | [u] | P0 | ps:307 | Gap: not seen on screen; not run against GitHub |
 | ACT-03 | Download artifacts, Failed log (key lines), Full log viewer | [u] | P0 | ps:1414 | A re-download goes to a new folder instead of replacing. Gap: long logs show only the end; not seen on screen; not run against GitHub |
-| ACT-04 | Run workflow (workflow, ref, inputs), Workflows (turn on/off) | [ ] | P0 | ps:2505 | |
+| ACT-04 | Run workflow (workflow, ref, inputs), Workflows (turn on/off) | [u] | P0 | ps:2505 | `WorkflowControl`, "Start a workflow" card on the Actions page (inline form instead of a popup). Gap: not seen on screen; not run against GitHub |
 | REL-01 | Table (tag, title, published, Release/Draft/Pre-release) | [ ] | P0 | ps:319, 1711 | |
 | REL-02 | New release (next version suggested, title, notes, auto-notes, draft, pre-release, attach files), Edit, Upload files | [ ] | P0 | ps:319 | |
 | REL-03 | Download, Delete (+tag), Clean old builds (keep newest N `build-<n>`), Open, Copy link | [ ] | P0 | ps:319 | |

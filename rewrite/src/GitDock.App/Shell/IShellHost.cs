@@ -30,6 +30,9 @@ public interface IShellHost : INotifyPropertyChanged
     /// <summary>"owner/repo" of the open project's GitHub origin; null when no project is open or it has no origin.</summary>
     string? GitHubRepoFullName { get; }
 
+    /// <summary>The checked-out branch of the open project; "(no branch)" when detached, empty when no project is open.</summary>
+    string Branch { get; }
+
     /// <summary>GitHub user name of the signed-in person; null until the sign-in was checked.</summary>
     string? Login { get; }
 
