@@ -51,7 +51,82 @@ public sealed class ShellViewModel : ObservableBase, IShellHost
             .ToList();
         ShowPageCommand = new RelayCommand<string>(id => { if (id != null) ShowPage(id); });
         CopyLogCommand = new AsyncRelayCommand(CopyLogAsync);
+        _projects.Load();
+        foreach (var p in _projects.Projects) ProjectList.Add(p);
+        _selectedProject = _projects.Current;
+        RemoveProjectCommand = new AsyncRelayCommand(RemoveProjectAsync, () => SelectedProject != null && !IsBusy);
         ShowPage("flow");
+    }
+
+    private readonly ProjectStore _projects = ProjectStore.Default();
+    private ProjectSettings? _selectedProject;
+
+    /// <summary>The projects shown in the project picker.</summary>
+    public ObservableCollection<ProjectSettings> ProjectList { get; } = new();
+
+    /// <inheritdoc />
+    public IReadOnlyList<ProjectSettings> Projects => _projects.Projects;
+
+    /// <inheritdoc />
+    public ProjectSettings? CurrentProject => _projects.Current;
+
+    /// <summary>The project picked in the picker; picking one opens it.</summary>
+    public ProjectSettings? SelectedProject
+    {
+        get => _selectedProject;
+        set
+        {
+            // The picker clears itself while its list changes; that is not a choice.
+            if (value == null || value == _projects.Current || IsBusy)
+            {
+                if (value != _projects.Current) OnPropertyChanged(nameof(SelectedProject));
+                return;
+            }
+            SaveProjects();
+            _projects.Select(value);
+            ShowCurrentProject();
+        }
+    }
+
+    public IAsyncRelayCommand RemoveProjectCommand { get; }
+
+    /// <summary>Adds a folder or ZIP to the project list (or picks it when it is there) and opens it.</summary>
+    public void AddProject(string source)
+    {
+        if (IsBusy) return;
+        SaveProjects();
+        var project = _projects.Add(source);
+        if (!ProjectList.Contains(project)) ProjectList.Add(project);
+        ShowCurrentProject();
+    }
+
+    /// <inheritdoc />
+    public void SaveProjects()
+    {
+        foreach (var page in Pages.OpenPages) page.OnSaving();
+        if (!_projects.Save()) AddLog("Could not save the project list.");
+    }
+
+    private void ShowCurrentProject()
+    {
+        var project = _projects.Current;
+        _selectedProject = project;
+        OnPropertyChanged(nameof(SelectedProject));
+        OnPropertyChanged(nameof(CurrentProject));
+        RemoveProjectCommand.NotifyCanExecuteChanged();
+        if (project == null) OpenFolder("");
+        else OpenFolder(project.Source);
+        if (!_projects.Save()) AddLog("Could not save the project list.");
+    }
+
+    private async Task RemoveProjectAsync()
+    {
+        if (_projects.Current is not { } project) return;
+        if (!await Dialogs.ConfirmAsync("Remove project",
+                $"Take \"{project.Name}\" off the list? Its files stay where they are.", "Remove")) return;
+        _projects.Remove(project);
+        ProjectList.Remove(project);
+        ShowCurrentProject();
     }
 
     private readonly ActivityLog _activity = ActivityLog.Default();
@@ -162,14 +237,21 @@ public sealed class ShellViewModel : ObservableBase, IShellHost
     /// <summary>Opens a folder and reads branch, GitHub project and changed files through GitDock.Core.</summary>
     public void Open(string path)
     {
+        // A git folder opened any way (cloned, "use for project") joins the list.
+        if (new GitRepo(_git, path).IsRepository()) AddProject(path);
+        else OpenFolder(path);
+    }
+
+    private void OpenFolder(string path)
+    {
         RepoPath = path;
         var repo = new GitRepo(_git, path);
-        if (!repo.IsRepository())
+        if (!Directory.Exists(path) || !repo.IsRepository())
         {
             _repo = null;
             SetChangedFiles(Array.Empty<StatusEntry>());
             Branches.Clear();
-            Status = "Not a git repository.";
+            Status = path.Length == 0 ? "Pick a repository folder." : "Not a git repository.";
             Branch = "";
             GitHubRepoName = "";
             _gitHubFullName = null;
@@ -187,6 +269,11 @@ public sealed class ShellViewModel : ObservableBase, IShellHost
     /// <summary>Opens the folder that was open last time, if it is still there.</summary>
     public void OpenLast()
     {
+        if (_projects.Current is { } project)
+        {
+            OpenFolder(project.Source);
+            return;
+        }
         var folder = _lastFolder.Load();
         if (folder != null) Open(folder);
     }

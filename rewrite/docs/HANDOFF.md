@@ -3,7 +3,9 @@
 Read this after `AGENTS.md`. Open other files only when the task needs them. Rewrite the "State" and "Next" parts after every commit. Keep this file under 60 lines.
 
 ## State
-- Last code commit: ISS-03 (`IssueActions.Merge(repo, number, MergeMethod, deleteBranch)`, `MergeFlag`, `MergeMethodTexts`, `CanMerge(kind, row)`; merge card on the Issues page, confirm first). Core tests 870/870 on 2026-12-12.
+- Last code commit: APP-01/02/03 (`ProjectStore` -> `Projects`, `Current`, `Add(source)`, `Select`, `Remove`, `Save`; `ProjectSettings` has the PowerShell JSON names). Core tests 921/921 on 2026-12-12.
+- Projects: `host.CurrentProject`, `host.Projects` (all, for the backup page), `host.SaveProjects()`. A page with per-project form text overrides `PageViewModel.OnSaving()` (copy the form into `host.CurrentProject`) and reloads on host `CurrentProject` change (see `BuildViewModel.LoadProject`). `ShellViewModel.AddProject(path)`.
+- ISS-03: `IssueActions.Merge(repo, number, MergeMethod, deleteBranch)`, `MergeFlag`, `MergeMethodTexts`, `CanMerge(kind, row)`; merge card on the Issues page, confirm first.
 - ISS-02: `new IssueActions(GhClient.CreateRunner(), host.Git)` adds `CreateIssue(repo, title, body)`, `CreatePullRequest(repo, folder, branch, title, body)`, `Comment(repo, kind, n, text)`, `Close`, `Reopen` -> `RepoManageResult`; bodies go through a temp `--body-file`.
 - ISS-01: `new IssueActions(GhClient.CreateRunner())` -> `List(repo, IssueKind, state)` -> `IssueList(Ok, Message, Rows)` with `IssueRow(Number, Title, State, Author, Detail)`; statics `CleanState`, `Link(repo, kind, number?)`; page `Pages/Issues`. `dotnet test` does not build the app: run `dotnet build` too.
 - REL-01..03: `new ReleaseActions(GhClient.CreateRunner())` -> `List`, `Create(repo, ReleaseForm, files)`, `Details`, `Edit`, `Upload`, `Download(repo, tag, folder)`, `Delete`, `FindOldBuilds(repo, keep)` + `DeleteAll(repo, tags, step, ct)`; statics `NextTag`, `CheckTag`, `FreeFolder`, `Link`, `OldBuildTags`; page `Pages/Releases`; `host.Dialogs.PickFilesAsync`.
@@ -47,7 +49,7 @@ Read this after `AGENTS.md`. Open other files only when the task needs them. Rew
 - `rewrite/r.log` is an untracked build log. Leave it alone and do not commit it.
 
 ## Next
-1. BAK-01/02 (backups page; ps:589, 4381-4466), then APP-01/02 (ProjectStore).
+1. BAK-01/02 (backups page; ps:589, 4381-4466; uses `host.Projects`).
 - Small gap to close: Repositories "Settings..." still opens GitHub; it could open the `settings` page with the picked repository.
 
 ## API for MIG-01

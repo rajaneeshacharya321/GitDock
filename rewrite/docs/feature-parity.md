@@ -13,9 +13,9 @@ Nothing is `[x]` yet, because nothing has been seen on screen by the user or run
 
 | ID | Feature | St | Pri | PS | Gap / upgrade |
 |---|---|---|---|---|---|
-| APP-01 | Project picker: add folder, add ZIP, remove | [ ] | P0 | ps:940-1031, 1805 | only "open a folder" exists |
-| APP-02 | Per-project saved settings (source, repo, private, message, run command, app name, logo, build type, workflow, Java/Gradle/task, 5 checkboxes, account) | [ ] | P0 | ps:940-1019 | `ProjectStore` in Core, same JSON fields; one-time import of the old settings.json (skip "Pendrive Sync") |
-| APP-03 | Reopen last project | [u] | P0 | ps:971 | done for one folder (`LastFolderStore`); move into ProjectStore |
+| APP-01 | Project picker: add folder, add ZIP, remove | [u] | P0 | ps:940-1031, 1805 | Gap: not seen on screen. Picker + Add folder/Add ZIP/Remove in the header (remove confirms) |
+| APP-02 | Per-project saved settings (source, repo, private, message, run command, app name, logo, build type, workflow, Java/Gradle/task, 5 checkboxes, account) | [u] | P0 | ps:940-1019 | `ProjectStore` in Core (tests), Build page loads/saves its form per project via `OnSaving`. Gap: `account` field stored but no UI yet (BUILD-09) |
+| APP-03 | Reopen last project | [u] | P0 | ps:971 | `ProjectStore.Current` is reopened at start (falls back to `LastFolderStore`) |
 | APP-04 | Account chip (green/amber, click opens Accounts) | [ ] | P0 | ps:2021 | |
 | APP-05 | Tools line (Git, GitHub CLI, signed in as ...), rechecked on window focus | [ ] | P0 | ps:793-866 | also detect adb, keytool |
 | APP-06 | Five-step progress strip, busy bar, status line | [ ] | P0 | ps:679-688 | busy bar needed by every long job |

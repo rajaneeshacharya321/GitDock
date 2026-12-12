@@ -17,10 +17,16 @@ public partial class MainWindow : Window
         BrowseButton.Click += async (_, _) =>
         {
             var folders = await StorageProvider.OpenFolderPickerAsync(
-                new FolderPickerOpenOptions { Title = "Choose a repository", AllowMultiple = false });
+                new FolderPickerOpenOptions { Title = "Choose a project folder", AllowMultiple = false });
             if (folders.Count > 0 && DataContext is ShellViewModel vm)
-                vm.Open(folders[0].Path.LocalPath);
+                vm.AddProject(folders[0].Path.LocalPath);
+        };
+        ZipButton.Click += async (_, _) =>
+        {
+            if (await Dialogs.PickFileAsync("Project ZIP", "zip") is { } zip && DataContext is ShellViewModel vm)
+                vm.AddProject(zip);
         };
         RefreshButton.Click += (_, _) => (DataContext as ShellViewModel)?.Refresh();
+        Closing += (_, _) => (DataContext as ShellViewModel)?.SaveProjects();
     }
 }

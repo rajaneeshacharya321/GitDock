@@ -13,4 +13,7 @@ public abstract class PageViewModel : ObservableObject
 
     /// <summary>Called after an account switch: drop everything that was read as the previous account.</summary>
     public virtual void OnSessionReset() { }
+
+    /// <summary>Called before the project list is saved: put what was typed into the current project.</summary>
+    public virtual void OnSaving() { }
 }

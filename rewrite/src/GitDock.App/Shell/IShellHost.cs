@@ -21,6 +21,15 @@ public interface IShellHost : INotifyPropertyChanged
     /// <summary>Makes a folder the open project.</summary>
     void Open(string path);
 
+    /// <summary>The picked project of the project list; null when the list is empty.</summary>
+    ProjectSettings? CurrentProject { get; }
+
+    /// <summary>The project list, for pages that act on every project.</summary>
+    IReadOnlyList<ProjectSettings> Projects { get; }
+
+    /// <summary>Asks open pages for what was typed, then writes the project list.</summary>
+    void SaveProjects();
+
     /// <summary>True when a project is open and no job is running (what most project buttons need).</summary>
     bool CanAct { get; }
 

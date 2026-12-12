@@ -1,6 +1,7 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:shell="using:GitDock.App.Shell"
+        xmlns:core="using:GitDock.Core"
         x:Class="GitDock.App.Views.MainWindow"
         x:DataType="shell:ShellViewModel"
         Title="GitDock" Width="1200" Height="680">
@@ -38,9 +39,20 @@
     </StackPanel>
     </ScrollViewer>
     <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="8">
-      <TextBox Width="520" Text="{Binding RepoPath}" PlaceholderText="Repository folder" />
-      <Button Name="BrowseButton" Content="Browse…" />
-      <Button Name="RefreshButton" Content="Refresh" IsEnabled="{Binding CanAct}" />
+      <ComboBox Width="220" ItemsSource="{Binding ProjectList}" SelectedItem="{Binding SelectedProject}"
+                IsEnabled="{Binding NotBusy}" PlaceholderText="Project" ToolTip.Tip="Your projects. Pick one to work on it.">
+        <ComboBox.ItemTemplate>
+          <DataTemplate x:DataType="core:ProjectSettings">
+            <TextBlock Text="{Binding Name}" ToolTip.Tip="{Binding Source}" />
+          </DataTemplate>
+        </ComboBox.ItemTemplate>
+      </ComboBox>
+      <TextBox Width="260" Text="{Binding RepoPath}" IsReadOnly="True" PlaceholderText="Project folder"
+               ToolTip.Tip="Where the picked project is." />
+      <Button Name="BrowseButton" Content="Add folder…" IsEnabled="{Binding NotBusy}" ToolTip.Tip="Adds a project folder to the list." />
+      <Button Name="ZipButton" Content="Add ZIP…" IsEnabled="{Binding NotBusy}" ToolTip.Tip="Adds a ZIP of a project to the list." />
+      <Button Content="Remove" Command="{Binding RemoveProjectCommand}" ToolTip.Tip="Takes the project off the list. Its files stay." />
+      <Button Name="RefreshButton" Content="Refresh" IsEnabled="{Binding CanAct}" ToolTip.Tip="Reads the project again." />
     </StackPanel>
     <TextBlock DockPanel.Dock="Top" Margin="0,12,0,0" Text="{Binding Status}" />
     <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="16" Opacity="0.7">

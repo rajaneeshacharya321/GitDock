@@ -14,10 +14,66 @@ public sealed partial class BuildViewModel : PageViewModel
 {
     private readonly IShellHost _host;
 
+    /// <summary>The project the form holds; typing is saved back into it.</summary>
+    private ProjectSettings? _project;
+
     public BuildViewModel(IShellHost host)
     {
         _host = host;
         _host.PropertyChanged += OnHostChanged;
+        LoadProject();
+    }
+
+    private void LoadProject()
+    {
+        _project = _host.CurrentProject;
+        var p = _project ?? new ProjectSettings();
+        Source = p.Source;
+        Repo = p.Repo;
+        IsPrivate = p.Private;
+        Message = p.Message;
+        AppName = p.AppName;
+        Logo = p.Logo;
+        CropLogo = p.Crop;
+        BeforeCommand = p.BeforeCommand;
+        TypeIndex = p.Type is >= 0 and <= 2 ? p.Type : 0;
+        Workflow = p.Workflow;
+        Java = p.Java;
+        Gradle = p.Gradle;
+        GradleTask = p.GradleTask;
+        PublishRelease = p.Release;
+        Upload = p.Upload;
+        Build = p.Build;
+        PullFirst = p.Pull;
+        OpenWhenDone = p.Open;
+        Starter = p.Starter;
+        LastApk = Steps = Status = "";
+        // A project that was just added has nothing typed yet: fill the form from its files.
+        if (_project != null && p.Repo.Length == 0 && (File.Exists(p.Source) || Directory.Exists(p.Source))) ReadSource();
+    }
+
+    public override void OnSaving()
+    {
+        if (_project is not { } p) return;
+        if (Source.Trim().Length > 0) p.Source = Source.Trim();
+        p.Repo = Repo.Trim();
+        p.Private = IsPrivate;
+        p.Message = Message;
+        p.AppName = AppName.Trim();
+        p.Logo = Logo.Trim();
+        p.Crop = CropLogo;
+        p.BeforeCommand = BeforeCommand.Trim();
+        p.Type = TypeIndex;
+        p.Workflow = Workflow.Trim();
+        p.Java = Java.Trim();
+        p.Gradle = Gradle.Trim();
+        p.GradleTask = GradleTask.Trim();
+        p.Release = PublishRelease;
+        p.Upload = Upload;
+        p.Build = Build;
+        p.Pull = PullFirst;
+        p.Open = OpenWhenDone;
+        p.Starter = Starter;
     }
 
     public override string Title => "Commit & Build";
@@ -155,6 +211,7 @@ public sealed partial class BuildViewModel : PageViewModel
     [RelayCommand(CanExecute = nameof(CanGo))]
     private async Task GoAsync()
     {
+        _host.SaveProjects();
         var login = _host.Login ?? "";
         var plan = new BuildPlan(
             Source.Trim(), Repo.Trim(), IsPrivate, Message, Type, Workflow,
@@ -212,6 +269,7 @@ public sealed partial class BuildViewModel : PageViewModel
         TypeIndex = (int)result.Type;
         Workflow = result.Workflow;
         Branch = BuildSource.BranchLabel(_host.Git, Source);
+        _host.SaveProjects();
         if (result.Open is { } open) Show(open);
     }
 
@@ -269,6 +327,7 @@ public sealed partial class BuildViewModel : PageViewModel
 
     private void OnHostChanged(object? sender, PropertyChangedEventArgs e)
     {
+        if (e.PropertyName == nameof(IShellHost.CurrentProject) && _host.CurrentProject != _project) LoadProject();
         if (e.PropertyName is not (nameof(IShellHost.IsBusy) or nameof(IShellHost.CanCancel))) return;
         OnPropertyChanged(nameof(IsRunning));
         OnPropertyChanged(nameof(IsIdle));
