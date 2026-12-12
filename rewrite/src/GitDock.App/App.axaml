@@ -10,6 +10,7 @@
     xmlns:history="using:GitDock.App.Pages.History"
     xmlns:build="using:GitDock.App.Pages.Build"
     xmlns:repos="using:GitDock.App.Pages.Repos"
+    xmlns:runs="using:GitDock.App.Pages.Runs"
              x:Class="GitDock.App.App"
              RequestedThemeVariant="Dark">
   <Application.DataTemplates>
@@ -42,6 +43,9 @@
     </DataTemplate>
     <DataTemplate DataType="repos:ReposViewModel">
       <repos:ReposView />
+    </DataTemplate>
+    <DataTemplate DataType="runs:RunsViewModel">
+      <runs:RunsView />
     </DataTemplate>
   </Application.DataTemplates>
   <Application.Resources>

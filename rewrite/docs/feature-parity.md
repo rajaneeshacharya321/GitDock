@@ -88,8 +88,8 @@ Nothing is `[x]` yet, because nothing has been seen on screen by the user or run
 | REPO-04 | Fork (name or link), Sync fork, Star/Unstar, Watch/Stop watching | [u] | P0 | ps:3031, 3040, 3077, 3081 | `RepoSocial`, "Fork, star and watch" card; not seen on screen, never run against real GitHub |
 | REPO-05 | Description/website/topics, Change default branch, Transfer ownership | [u] | P0 | ps:3054, 3084, 3091 | `RepoSettings`, two cards on `Pages/Repos`; topics are sent from a temp JSON file; not seen on screen, never run against real GitHub |
 | REPO-06 | Copy clone link, Open on GitHub, Settings..., Backup (full mirror) to folder, right-click More menu | [u] | P0 | ps:2418 | `RepoActions.Backup`; buttons + context menu. Gap: PowerShell "Settings..." opens the in-app Settings page (secrets, access, website), which is not ported, so this opens GitHub's page instead; not seen on screen; not run against GitHub |
-| ACT-01 | Runs table (#, workflow, title, branch, coloured result, started) | [ ] | P0 | ps:307, 1698 | |
-| ACT-02 | Refresh, Re-run, Cancel run, Delete run, Open | [ ] | P0 | ps:307 | |
+| ACT-01 | Runs table (#, workflow, title, branch, coloured result, started) | [u] | P0 | ps:307, 1698 | `ActionRuns`, Actions page (list). Gap: result not coloured; not seen on screen |
+| ACT-02 | Refresh, Re-run, Cancel run, Delete run, Open | [u] | P0 | ps:307 | Gap: not seen on screen; not run against GitHub |
 | ACT-03 | Download artifacts, Failed log (key lines), Full log viewer | [ ] | P0 | ps:1414 | |
 | ACT-04 | Run workflow (workflow, ref, inputs), Workflows (turn on/off) | [ ] | P0 | ps:2505 | |
 | REL-01 | Table (tag, title, published, Release/Draft/Pre-release) | [ ] | P0 | ps:319, 1711 | |

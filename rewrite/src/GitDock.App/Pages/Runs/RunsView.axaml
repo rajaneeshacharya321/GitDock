@@ -1,0 +1,42 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:GitDock.App.Pages.Runs"
+             xmlns:core="using:GitDock.Core"
+             x:Class="GitDock.App.Pages.Runs.RunsView"
+             x:DataType="vm:RunsViewModel">
+  <ScrollViewer>
+    <StackPanel Spacing="4" MaxWidth="760" HorizontalAlignment="Left">
+      <TextBlock Classes="pageTitle" Text="Actions" Margin="0,0,0,12" />
+      <Border Classes="card">
+        <StackPanel Spacing="8">
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Classes="primary" Content="Refresh" Command="{Binding RefreshCommand}"
+                    ToolTip.Tip="Reads the latest runs from GitHub. Changes nothing." />
+            <Button Content="Open" Command="{Binding OpenCommand}" ToolTip.Tip="Shows the run in your browser." />
+            <Button Content="Run again" Command="{Binding RerunCommand}" ToolTip.Tip="Starts the selected run again." />
+            <Button Content="Cancel run" Command="{Binding CancelCommand}" ToolTip.Tip="Stops a run that is still going." />
+            <Button Classes="danger" Content="Delete run" Command="{Binding DeleteCommand}"
+                    ToolTip.Tip="Removes the run and its log from GitHub." />
+          </StackPanel>
+          <ListBox ItemsSource="{Binding Rows}" SelectedItem="{Binding Selected}" MaxHeight="520"
+                   ToolTip.Tip="Pick a run.">
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="core:ActionRun">
+                <StackPanel>
+                  <TextBlock Text="{Binding Title}" />
+                  <StackPanel Orientation="Horizontal" Spacing="8">
+                    <TextBlock Classes="muted" Text="{Binding Result}" />
+                    <TextBlock Classes="muted" Text="{Binding Workflow}" />
+                    <TextBlock Classes="muted" Text="{Binding Number, StringFormat='#{0}'}" />
+                    <TextBlock Classes="muted" Text="{Binding Branch}" />
+                    <TextBlock Classes="muted" Text="{Binding Started}" />
+                  </StackPanel>
+                </StackPanel>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>
