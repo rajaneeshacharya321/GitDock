@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.Input;
 using GitDock.App.Pages.Accounts;
 using GitDock.App.Pages.Build;
 using GitDock.App.Pages.Club;
+using GitDock.App.Pages.Explore;
 using GitDock.App.Pages.Flow;
 using GitDock.App.Pages.Gists;
 using GitDock.App.Pages.History;
@@ -36,6 +37,7 @@ public sealed class ShellViewModel : ObservableBase, IShellHost
             .Register(new PageDefinition("issues", "Issues & PRs", "GITHUB", true, true, () => new IssuesViewModel(this)))
             .Register(new PageDefinition("gists", "Gists", "GITHUB", false, true, () => new GistsViewModel(this)))
             .Register(new PageDefinition("settings", "Repo settings", "GITHUB", false, true, () => new SettingsViewModel(this)))
+            .Register(new PageDefinition("explore", "Explore", "GITHUB", false, true, () => new ExploreViewModel(this)))
             .Register(new PageDefinition("inbox", "Review inbox", "TEAM", true, true, () => new InboxViewModel(this)))
             .Register(new PageDefinition("pipeline", "Pipeline", "TEAM", true, true, () => new PipelineViewModel(this)))
             .Register(new PageDefinition("club", "Club setup", "TEAM", true, true, () => new ClubViewModel(this)))

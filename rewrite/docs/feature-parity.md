@@ -105,8 +105,8 @@ Nothing is `[x]` yet, because nothing has been seen on screen by the user or run
 | SET-03 | Website/Pages (enable from branch with / or /docs, open site) | [u] | P0 | ps:368 | `RepoConfig.EnableSite`. Gap: not seen on screen; not run against GitHub |
 | SET-04 | Branch protection (protect/unprotect selected branch) | [u] | P0 | ps:368 | Same rule body as the PowerShell app (no approval count), not `ClubRules.ProtectionBody`. Gap: not seen on screen; not run against GitHub |
 | SET-05 | Webhooks, Deploy keys | [u] | P0 | ps:368 | `RepoConfig.AddWebhook`/`AddDeployKey` (a private key is refused). Gap: not seen on screen; not run against GitHub |
-| EXP-01 | Search: Repositories / Code / Notifications (GitHub syntax, Enter runs) | [ ] | P0 | ps:379, 2475 | |
-| EXP-02 | Open, Fork, Star, Clone, Watch, Mark all read | [ ] | P0 | ps:379 | |
+| EXP-01 | Search: Repositories / Code / Notifications (GitHub syntax, Enter runs) | [u] | P0 | ps:379, 2475 | `ExploreActions`, Explore page. Gap: not seen on screen; not run against GitHub |
+| EXP-02 | Open, Fork, Star, Clone, Watch, Mark all read | [u] | P0 | ps:379 | Mark all read asks first. Gap: not seen on screen; not run against GitHub |
 
 ## INBOX / PIPE / CLUB - team pages (Phase 1)
 

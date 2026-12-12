@@ -1,0 +1,48 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:GitDock.App.Pages.Explore"
+             xmlns:core="using:GitDock.Core"
+             x:Class="GitDock.App.Pages.Explore.ExploreView"
+             x:DataType="vm:ExploreViewModel">
+  <ScrollViewer>
+    <StackPanel Spacing="4" MaxWidth="760" HorizontalAlignment="Left">
+      <TextBlock Classes="pageTitle" Text="Explore" Margin="0,0,0,12" />
+      <Border Classes="card">
+        <StackPanel Spacing="8">
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <ComboBox ItemsSource="{Binding Kinds}" SelectedIndex="{Binding KindIndex}" MinWidth="150"
+                      ToolTip.Tip="Search repositories or code, or see your notifications." />
+            <TextBox Text="{Binding Query}" MinWidth="300" IsVisible="{Binding NeedsQuery}" PlaceholderText="Search GitHub"
+                     ToolTip.Tip="GitHub search words. Press Enter to search.">
+              <TextBox.KeyBindings>
+                <KeyBinding Gesture="Enter" Command="{Binding SearchCommand}" />
+              </TextBox.KeyBindings>
+            </TextBox>
+            <Button Classes="primary" Content="Go" Command="{Binding SearchCommand}"
+                    ToolTip.Tip="Reads the results from GitHub. Changes nothing." />
+          </StackPanel>
+          <ListBox ItemsSource="{Binding Rows}" SelectedItem="{Binding Selected}" MaxHeight="440"
+                   ToolTip.Tip="Pick a result.">
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="core:ExploreRow">
+                <StackPanel>
+                  <TextBlock Text="{Binding Name}" TextWrapping="Wrap" />
+                  <TextBlock Classes="muted" Text="{Binding Detail}" TextWrapping="Wrap" />
+                </StackPanel>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Content="Open" Command="{Binding OpenCommand}" ToolTip.Tip="Shows the picked result in your browser." />
+            <Button Content="Fork" Command="{Binding ForkCommand}" ToolTip.Tip="Makes your own copy of the repository on GitHub." />
+            <Button Content="Star" Command="{Binding StarCommand}" ToolTip.Tip="Adds the repository to your starred list." />
+            <Button Content="Watch" Command="{Binding WatchCommand}" ToolTip.Tip="Tells you about what happens in the repository." />
+            <Button Content="Clone" Command="{Binding CloneCommand}" ToolTip.Tip="Downloads the repository and opens it as your project." />
+            <Button Content="Mark all read" Command="{Binding MarkAllReadCommand}" IsVisible="{Binding IsNotifications}"
+                    ToolTip.Tip="Asks you to confirm, then clears the unread mark on every notification." />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

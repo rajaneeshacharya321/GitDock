@@ -2,6 +2,7 @@
 
 ONE line per slice, newest first. The current state and next step are in `HANDOFF.md`.
 
+- 2026-12-12 EXP-01/02: `ExploreActions` + Explore page (section GITHUB, id `explore`); build 0 warnings, Core 910/910; not seen on screen, not run against GitHub.
 - 2026-12-12 SET-01..05: `RepoConfig` + Repo settings page (section GITHUB, id `settings`; repository box filled from the project); build 0 warnings, Core 904/904; not seen on screen, not run against GitHub.
 - 2026-12-12 GIST-01: `GistActions` (list, new, description, delete, clone) + Gists page (section GITHUB, id `gists`); build 0 warnings, Core 885/885; not seen on screen, not run against GitHub.
 - 2026-12-12 ISS-04: labels, assign to me, approve, request changes, view diff, check out PR on the Issues page; build 0 warnings, Core 874/874; not seen on screen, not run against GitHub.
