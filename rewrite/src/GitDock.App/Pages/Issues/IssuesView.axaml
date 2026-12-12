@@ -34,6 +34,40 @@
           </ListBox>
         </StackPanel>
       </Border>
+
+      <Border Classes="card">
+        <StackPanel Spacing="8">
+          <TextBlock Classes="cardTitle" Text="The picked item" />
+          <TextBox Text="{Binding CommentText}" AcceptsReturn="True" MinHeight="70" MinWidth="360"
+                   PlaceholderText="Write a comment"
+                   ToolTip.Tip="Your comment on the picked issue or pull request." />
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Classes="primary" Content="Add comment" Command="{Binding CommentCommand}"
+                    ToolTip.Tip="Posts the comment on GitHub for everyone on the project to see." />
+            <Button Content="Close" Command="{Binding CloseCommand}"
+                    ToolTip.Tip="Closes the picked item. It can be reopened later." />
+            <Button Content="Reopen" Command="{Binding ReopenCommand}"
+                    ToolTip.Tip="Opens a closed item again." />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+
+      <Border Classes="card">
+        <StackPanel Spacing="8">
+          <TextBlock Classes="cardTitle" Text="New issue or pull request" />
+          <TextBlock Text="Title" />
+          <TextBox Text="{Binding NewTitle}" MinWidth="360" ToolTip.Tip="A short summary." />
+          <TextBlock Text="Description (optional)" />
+          <TextBox Text="{Binding NewBody}" AcceptsReturn="True" MinHeight="80" MinWidth="360"
+                   ToolTip.Tip="More detail, in your own words." />
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Classes="primary" Content="Create issue" Command="{Binding CreateIssueCommand}"
+                    ToolTip.Tip="Opens a new issue on GitHub." />
+            <Button Content="Create pull request" Command="{Binding CreatePullRequestCommand}"
+                    ToolTip.Tip="Sends the branch you are on to GitHub, then asks for it to be added to the shared version. You cannot do this from the shared branch itself." />
+          </StackPanel>
+        </StackPanel>
+      </Border>
     </StackPanel>
   </ScrollViewer>
 </UserControl>

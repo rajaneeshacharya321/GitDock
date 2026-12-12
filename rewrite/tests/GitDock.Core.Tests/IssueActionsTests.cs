@@ -8,11 +8,17 @@ public class IssueActionsTests
     private sealed class Fake(string output = "", int code = 0, string error = "") : IToolRunner
     {
         public List<string> Calls { get; } = [];
+        public List<string> BodiesSeen { get; } = [];
+        public Func<string, string>? Answer { get; set; }
 
         public GitResult Run(string workingDirectory, IEnumerable<string> arguments, TimeSpan? timeout = null)
         {
-            Calls.Add(string.Join(' ', arguments));
-            return new GitResult(code, output, error);
+            var args = arguments.ToList();
+            var call = string.Join(' ', args);
+            Calls.Add(call);
+            var i = args.IndexOf("--body-file");
+            if (i >= 0) BodiesSeen.Add(File.ReadAllText(args[i + 1]));
+            return new GitResult(code, Answer?.Invoke(call) ?? output, error);
         }
     }
 
@@ -87,5 +93,98 @@ public class IssueActionsTests
         Assert.Equal("https://github.com/me/app/pulls", IssueActions.Link("me/app", IssueKind.PullRequest, null));
         Assert.Equal("https://github.com/me/app/issues/4", IssueActions.Link("me/app", IssueKind.Issue, 4));
         Assert.Equal("https://github.com/me/app/pull/4", IssueActions.Link("me/app", IssueKind.PullRequest, 4));
+    }
+
+    [Fact]
+    public void CreateIssue_sends_the_body_in_a_file_and_returns_the_address()
+    {
+        var gh = new Fake("https://github.com/me/app/issues/8\n");
+
+        var r = new IssueActions(gh).CreateIssue("me/app", "  Crash  ", "Line 1\r\nLine 2");
+
+        Assert.True(r.Ok);
+        Assert.Equal("Issue created: https://github.com/me/app/issues/8", r.Message);
+        Assert.StartsWith("issue create -R me/app --title Crash --body-file ", gh.Calls.Single());
+        Assert.Equal("Line 1\nLine 2", gh.BodiesSeen.Single());
+        var path = gh.Calls.Single().Split(' ')[^1];
+        Assert.False(File.Exists(path));
+    }
+
+    [Fact]
+    public void CreateIssue_needs_a_title_and_reports_a_failure()
+    {
+        var gh = new Fake();
+        Assert.False(new IssueActions(gh).CreateIssue("me/app", "  ", "x").Ok);
+        Assert.Empty(gh.Calls);
+        var bad = new IssueActions(new Fake("", 1, "denied")).CreateIssue("me/app", "T", "");
+        Assert.False(bad.Ok);
+        Assert.Contains("denied", bad.Message);
+    }
+
+    [Fact]
+    public void CreatePullRequest_pushes_first_then_opens_into_the_default_branch()
+    {
+        var gh = new Fake { Answer = c => c.StartsWith("repo view") ? "develop\n" : "https://github.com/me/app/pull/5\n" };
+        var git = new Fake();
+
+        var r = new IssueActions(gh, git).CreatePullRequest("me/app", "C:/work", "task/login", " Add login ", "Body");
+
+        Assert.True(r.Ok);
+        Assert.Equal("Pull request created: https://github.com/me/app/pull/5", r.Message);
+        Assert.Equal("push -u origin HEAD", git.Calls.Single());
+        Assert.StartsWith("pr create -R me/app --head task/login --base develop --title Add login --body-file ", gh.Calls[1]);
+        Assert.Equal("Body", gh.BodiesSeen.Single());
+    }
+
+    [Fact]
+    public void CreatePullRequest_falls_back_to_main_and_refuses_on_the_default_branch()
+    {
+        var gh = new Fake("");
+        var git = new Fake();
+        var r = new IssueActions(gh, git).CreatePullRequest("me/app", "C:/work", "main", "T", "");
+        Assert.False(r.Ok);
+        Assert.Contains("main", r.Message);
+        Assert.Empty(git.Calls);
+        Assert.False(new IssueActions(gh, git).CreatePullRequest("me/app", "C:/work", "(no branch)", "T", "").Ok);
+        Assert.False(new IssueActions(gh, git).CreatePullRequest("me/app", "C:/work", "task/a", " ", "").Ok);
+        Assert.Empty(git.Calls);
+    }
+
+    [Fact]
+    public void CreatePullRequest_stops_when_the_push_fails()
+    {
+        var gh = new Fake("main");
+        var git = new Fake("", 1, "rejected");
+        var r = new IssueActions(gh, git).CreatePullRequest("me/app", "C:/work", "task/a", "T", "");
+        Assert.False(r.Ok);
+        Assert.Contains("rejected", r.Message);
+        Assert.Single(gh.Calls);
+    }
+
+    [Theory]
+    [InlineData(IssueKind.Issue, "issue comment 4 -R me/app --body-file ")]
+    [InlineData(IssueKind.PullRequest, "pr comment 4 -R me/app --body-file ")]
+    public void Comment_uses_the_right_command(IssueKind kind, string start)
+    {
+        var gh = new Fake();
+        var r = new IssueActions(gh).Comment("me/app", kind, 4, "Thanks");
+        Assert.True(r.Ok);
+        Assert.StartsWith(start, gh.Calls.Single());
+        Assert.Equal("Thanks", gh.BodiesSeen.Single());
+        Assert.False(new IssueActions(gh).Comment("me/app", kind, 4, " ").Ok);
+        Assert.Single(gh.Calls);
+    }
+
+    [Fact]
+    public void Close_and_Reopen_name_the_item()
+    {
+        var gh = new Fake();
+        var actions = new IssueActions(gh);
+        Assert.Equal("#4 closed.", actions.Close("me/app", IssueKind.Issue, 4).Message);
+        Assert.Equal("#5 reopened.", actions.Reopen("me/app", IssueKind.PullRequest, 5).Message);
+        Assert.Equal(new[] { "issue close 4 -R me/app", "pr reopen 5 -R me/app" }, gh.Calls);
+        var bad = new IssueActions(new Fake("", 1, "nope")).Close("me/app", IssueKind.Issue, 4);
+        Assert.False(bad.Ok);
+        Assert.Contains("nope", bad.Message);
     }
 }

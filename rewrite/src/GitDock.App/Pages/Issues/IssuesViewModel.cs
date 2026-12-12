@@ -37,7 +37,20 @@ public sealed partial class IssuesViewModel : PageViewModel
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(OpenCommand))]
     [NotifyCanExecuteChangedFor(nameof(CopyLinkCommand))]
+    [NotifyCanExecuteChangedFor(nameof(CommentCommand))]
+    [NotifyCanExecuteChangedFor(nameof(CloseCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ReopenCommand))]
     private IssueRow? _selected;
+
+    // New issue / pull request form
+    [ObservableProperty] private string _newTitle = "";
+    [ObservableProperty] private string _newBody = "";
+
+    // Comment box for the picked item
+    [ObservableProperty] private string _commentText = "";
+
+    /// <summary>True while the page changes the kind itself, so the change does not start a second read.</summary>
+    private bool _quiet;
 
     private IssueKind Kind => KindIndex == 1 ? IssueKind.PullRequest : IssueKind.Issue;
 
@@ -52,7 +65,7 @@ public sealed partial class IssuesViewModel : PageViewModel
     /// <summary>A change of the drop-downs reads the list again, but only after the person has read it once.</summary>
     private async Task RefreshIfShownAsync()
     {
-        if (_repo == null || !CanRead()) return;
+        if (_quiet || _repo == null || !CanRead()) return;
         await RefreshAsync();
     }
 
@@ -91,6 +104,83 @@ public sealed partial class IssuesViewModel : PageViewModel
         _host.AddLog(ok ? "Link copied." : "Could not copy the link.");
     }
 
+    private bool CanCreate() => !_host.IsBusy && _host.GitHubRepoFullName != null;
+
+    private async Task ShowKindAndRefreshAsync(int kindIndex)
+    {
+        _quiet = true;
+        try { KindIndex = kindIndex; }
+        finally { _quiet = false; }
+        await RefreshAsync();
+    }
+
+    [RelayCommand(CanExecute = nameof(CanCreate))]
+    private async Task CreateIssueAsync()
+    {
+        if (_host.GitHubRepoFullName is not { } repo) return;
+        var (title, body) = (NewTitle, NewBody);
+        RepoManageResult? result = null;
+        await _host.RunJobAsync("Create issue", () =>
+        {
+            result = new IssueActions(GhClient.CreateRunner()).CreateIssue(repo, title, body);
+            return result.Message;
+        });
+        if (result is not { Ok: true }) return;
+        NewTitle = "";
+        NewBody = "";
+        await ShowKindAndRefreshAsync(0);
+    }
+
+    [RelayCommand(CanExecute = nameof(CanCreate))]
+    private async Task CreatePullRequestAsync()
+    {
+        if (_host.GitHubRepoFullName is not { } repo) return;
+        var (title, body, branch) = (NewTitle, NewBody, _host.Branch);
+        RepoManageResult? result = null;
+        await _host.RunProjectJobAsync("Create pull request", project =>
+        {
+            result = new IssueActions(GhClient.CreateRunner(), _host.Git).CreatePullRequest(repo, project.Directory, branch, title, body);
+            return result.Message;
+        });
+        if (result is not { Ok: true }) return;
+        NewTitle = "";
+        NewBody = "";
+        await ShowKindAndRefreshAsync(1);
+    }
+
+    [RelayCommand(CanExecute = nameof(CanPick))]
+    private async Task CommentAsync()
+    {
+        if (_repo is not { } repo || Selected is not { } row) return;
+        var (kind, text) = (_rowsKind, CommentText);
+        RepoManageResult? result = null;
+        await _host.RunJobAsync("Add comment", () =>
+        {
+            result = new IssueActions(GhClient.CreateRunner()).Comment(repo, kind, row.Number, text);
+            return result.Message;
+        });
+        if (result is { Ok: true }) CommentText = "";
+    }
+
+    [RelayCommand(CanExecute = nameof(CanPick))]
+    private Task CloseAsync() => ChangeAsync("Close", (a, repo, kind, n) => a.Close(repo, kind, n));
+
+    [RelayCommand(CanExecute = nameof(CanPick))]
+    private Task ReopenAsync() => ChangeAsync("Reopen", (a, repo, kind, n) => a.Reopen(repo, kind, n));
+
+    private async Task ChangeAsync(string title, Func<IssueActions, string, IssueKind, int, RepoManageResult> change)
+    {
+        if (_repo is not { } repo || Selected is not { } row) return;
+        var kind = _rowsKind;
+        RepoManageResult? result = null;
+        await _host.RunJobAsync(title, () =>
+        {
+            result = change(new IssueActions(GhClient.CreateRunner()), repo, kind, row.Number);
+            return result.Message;
+        });
+        if (result is { Ok: true }) await RefreshAsync();
+    }
+
     public override void OnSessionReset()
     {
         Rows = [];
@@ -106,5 +196,10 @@ public sealed partial class IssuesViewModel : PageViewModel
         RefreshCommand.NotifyCanExecuteChanged();
         OpenCommand.NotifyCanExecuteChanged();
         CopyLinkCommand.NotifyCanExecuteChanged();
+        CreateIssueCommand.NotifyCanExecuteChanged();
+        CreatePullRequestCommand.NotifyCanExecuteChanged();
+        CommentCommand.NotifyCanExecuteChanged();
+        CloseCommand.NotifyCanExecuteChanged();
+        ReopenCommand.NotifyCanExecuteChanged();
     }
 }

@@ -2,6 +2,7 @@
 
 ONE line per slice, newest first. The current state and next step are in `HANDOFF.md`.
 
+- 2026-12-12 ISS-02: `IssueActions` new issue, new PR (push first, default base), comment, close, reopen + two cards on the Issues page; build 0 warnings, Core 865/865; not seen on screen, not run against GitHub.
 - 2026-12-12 ISS-01: `IssueActions` (list issues or pull requests, open/closed/all, links) + Issues & PRs page (section GITHUB, id `issues`); build 0 warnings, Core 857/857; not seen on screen, not run against GitHub.
 - 2026-12-12 REL-01..03: `ReleaseActions` (list, new, edit, upload, download, delete, clean old builds, link) + Releases page (section GITHUB, id `releases`); `IDialogService.PickFilesAsync` added; build 0 warnings, Core 846/846; not seen on screen, not run against GitHub.
 - 2026-12-12 ACT-04: `WorkflowControl` (list, start with ref and inputs, turn on/off) + "Start a workflow" card on the Actions page; `IShellHost.Branch` added; build 0 warnings, Core 821/821; not seen on screen, not run against GitHub.

@@ -34,7 +34,7 @@ public sealed record IssueList(bool Ok, string Message, IReadOnlyList<IssueRow> 
 /// Issues and pull requests of a repository: the list (ISS-01; ps:329, 1724). Tests use a fake
 /// <see cref="IToolRunner"/>.
 /// </summary>
-public sealed class IssueActions(IToolRunner gh)
+public sealed class IssueActions(IToolRunner gh, IToolRunner? git = null)
 {
     /// <summary>The states the list can show, in the order of the drop-down.</summary>
     public static readonly IReadOnlyList<string> States = ["open", "closed", "all"];
@@ -74,6 +74,76 @@ public sealed class IssueActions(IToolRunner gh)
         var list = kind == IssueKind.PullRequest ? "pulls" : "issues";
         var one = kind == IssueKind.PullRequest ? "pull" : "issues";
         return number is { } n ? $"https://github.com/{repo}/{one}/{n}" : $"https://github.com/{repo}/{list}";
+    }
+
+    /// <summary>Opens an issue (ISS-02). The description may be empty.</summary>
+    public RepoManageResult CreateIssue(string repo, string title, string body)
+    {
+        if (title.Trim().Length == 0) return Fail("Type a title first.");
+        var r = WithBody(body, file => gh.Run(AppContext.BaseDirectory,
+            ["issue", "create", "-R", repo, "--title", title.Trim(), "--body-file", file]));
+        return r.Succeeded ? new(true, "Issue created: " + LastLine(r.Output), false) : Fail("Could not create the issue: " + r.Text);
+    }
+
+    /// <summary>
+    /// Opens a pull request from <paramref name="branch"/> into the project's default branch: pushes the branch first
+    /// (<c>git push -u origin HEAD</c> in <paramref name="folder"/>), then asks GitHub. Refuses on the default branch.
+    /// </summary>
+    public RepoManageResult CreatePullRequest(string repo, string folder, string branch, string title, string body)
+    {
+        if (git is null) return Fail("Git is not available here.");
+        if (branch.Trim().Length == 0 || branch.StartsWith('(')) return Fail("Switch to a branch first, then open a pull request.");
+        if (title.Trim().Length == 0) return Fail("Type a title first.");
+        var view = gh.Run(AppContext.BaseDirectory, ["repo", "view", repo, "--json", "defaultBranchRef", "--jq", ".defaultBranchRef.name"]);
+        var baseBranch = view.Succeeded && view.Output.Trim().Length > 0 ? view.Output.Trim() : "main";
+        if (branch == baseBranch)
+            return Fail($"You are on {baseBranch}. Create or switch to another branch in History & Branches first, commit there, then open a pull request.");
+        var push = git.Run(folder, ["push", "-u", "origin", "HEAD"], TimeSpan.FromMinutes(10));
+        if (!push.Succeeded) return Fail("Could not push the branch: " + push.Text);
+        var r = WithBody(body, file => gh.Run(AppContext.BaseDirectory,
+            ["pr", "create", "-R", repo, "--head", branch, "--base", baseBranch, "--title", title.Trim(), "--body-file", file]));
+        return r.Succeeded
+            ? new(true, "Pull request created: " + LastLine(r.Output), false)
+            : Fail("Could not create the pull request: " + r.Text);
+    }
+
+    /// <summary>Adds a comment to an issue or pull request.</summary>
+    public RepoManageResult Comment(string repo, IssueKind kind, int number, string text)
+    {
+        if (text.Trim().Length == 0) return Fail("Type a comment first.");
+        var r = WithBody(text, file => gh.Run(AppContext.BaseDirectory,
+            [Word(kind), "comment", number.ToString(System.Globalization.CultureInfo.InvariantCulture), "-R", repo, "--body-file", file]));
+        return r.Succeeded ? new(true, $"Comment added to #{number}.", false) : Fail("Could not add the comment: " + r.Text);
+    }
+
+    public RepoManageResult Close(string repo, IssueKind kind, int number) => Change(repo, kind, number, "close", "closed");
+
+    public RepoManageResult Reopen(string repo, IssueKind kind, int number) => Change(repo, kind, number, "reopen", "reopened");
+
+    private RepoManageResult Change(string repo, IssueKind kind, int number, string verb, string done)
+    {
+        var r = gh.Run(AppContext.BaseDirectory,
+            [Word(kind), verb, number.ToString(System.Globalization.CultureInfo.InvariantCulture), "-R", repo]);
+        return r.Succeeded ? new(true, $"#{number} {done}.", false) : Fail($"Could not {verb} #{number}: " + r.Text);
+    }
+
+    private static string Word(IssueKind kind) => kind == IssueKind.PullRequest ? "pr" : "issue";
+
+    private static RepoManageResult Fail(string message) => new(false, message, false);
+
+    private static string LastLine(string output)
+        => output.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).LastOrDefault() ?? "";
+
+    /// <summary>Writes the text to a temporary file for <c>--body-file</c>, runs <paramref name="run"/>, and removes the file.</summary>
+    private static GitResult WithBody(string body, Func<string, GitResult> run)
+    {
+        var path = Path.Combine(Path.GetTempPath(), "gitdock-body-" + Guid.NewGuid().ToString("N") + ".md");
+        File.WriteAllText(path, body.Replace("\r\n", "\n"), new System.Text.UTF8Encoding(false));
+        try { return run(path); }
+        finally
+        {
+            try { File.Delete(path); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+        }
     }
 
     private static IssueRow ReadRow(JsonElement e, bool isPr)
