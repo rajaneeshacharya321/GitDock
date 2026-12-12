@@ -3,6 +3,7 @@
 Read this after `AGENTS.md`. Open other files only when the task needs them. Rewrite the "State" and "Next" parts after every commit. Keep this file under 60 lines.
 
 ## State
+- BAK-01/02 are `[c]`: `new RepoBackups(MigrationCodeStep.CreateGitRunnerAs(token), RepoBackups.DefaultRoot())` -> `Backup(full)` -> `BackupResult(Ok, Message, Folder)`, `BackupAll(repos, log, ct)` -> `BackupAllResult(Done, Failed, Lines, Summary)`, `List()` -> `BackupRow(Repo, When, Megabytes, Folder, Path, Line)`; `RepoBackups.CheckFull`, `DistinctRepos`. `BackupSchedule.Default()` -> `Load()`/`Save`/`MarkRun(when)`, statics `IsDue(settings, now)`, `NextText`, `HoursChoices`. Repo of a project: `BuildSource.RepoFromRemoteUrl(origin)` of `BuildSource.WorkFolder(source, repo, workRoot)`.
 - Last code commit: APP-01/02/03 (`ProjectStore` -> `Projects`, `Current`, `Add(source)`, `Select`, `Remove`, `Save`; `ProjectSettings` has the PowerShell JSON names). Core tests 921/921 on 2026-12-12.
 - Projects: `host.CurrentProject`, `host.Projects` (all, for the backup page), `host.SaveProjects()`. A page with per-project form text overrides `PageViewModel.OnSaving()` (copy the form into `host.CurrentProject`) and reloads on host `CurrentProject` change (see `BuildViewModel.LoadProject`). `ShellViewModel.AddProject(path)`.
 - ISS-03: `IssueActions.Merge(repo, number, MergeMethod, deleteBranch)`, `MergeFlag`, `MergeMethodTexts`, `CanMerge(kind, row)`; merge card on the Issues page, confirm first.

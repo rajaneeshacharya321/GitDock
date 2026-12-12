@@ -134,8 +134,8 @@ Nothing is `[x]` yet, because nothing has been seen on screen by the user or run
 | ID | Feature | St | Pri | PS | Gap / upgrade |
 |---|---|---|---|---|---|
 | LOG-01 | Activity page: newest 500 lines, Refresh, Open folder, Copy | [x] | P0 | ps:575, 4367 | `ActivityLog` + Activity page; seen on screen (shows the PowerShell app's earlier lines too) |
-| BAK-01 | Back up this project / all projects (mirror), table (repo, last backup, size, folder), Open folder | [ ] | P0 | ps:589, 4381-4466 | |
-| BAK-02 | Automatic schedule (1/6/12/24 h) while open | [ ] | P0 | ps:4445 | |
+| BAK-01 | Back up this project / all projects (mirror), table (repo, last backup, size, folder), Open folder | [c] | P0 | ps:589, 4381-4466 | `RepoBackups` (Core + tests); page next |
+| BAK-02 | Automatic schedule (1/6/12/24 h) while open | [c] | P0 | ps:4445 | `BackupSchedule` (Core + tests); page + timer next |
 | BAK-03 | Backup that also runs when the app is closed (OS scheduled task / tray) | [ ] | P2 | README | |
 | LAN-01 | Pairing code (6 digits, 5 min, 3 tries, never on the wire) | [ ] | P0 | ps:4691-4730 | spec page first, port the 78 lantest checks |
 | LAN-02 | Pair by address + code, paired PCs list with Forget | [ ] | P0 | ps:4775-4850 | peer secrets behind a secret-store seam (DPAPI only on Windows) |

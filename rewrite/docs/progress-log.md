@@ -2,6 +2,7 @@
 
 ONE line per slice, newest first. The current state and next step are in `HANDOFF.md`.
 
+- 2026-12-12 BAK-01/02 Core: `RepoBackups` + `BackupSchedule` with tests (24 new); build 0 warnings; Backups page not wired yet.
 - 2026-12-12 APP-01/02/03: `ProjectStore` (projects.json, imports old settings.json once) + project picker with Add folder/Add ZIP/Remove; Build page saves/loads its form per project; build 0 warnings, Core 921/921; not seen on screen.
 - 2026-12-12 Screen check: Gists, Repo settings, Explore, Activity seen; gist list and repository search read real GitHub. Fixed: status line kept the job name when no project was open.
 - 2026-12-12 LOG-01/APP-07: `ActivityLog` + Activity page, timestamps and Copy log; sidebar now scrolls (the new pages pushed the last ones off the window); build 0 warnings, Core 916/916.
