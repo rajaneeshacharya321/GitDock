@@ -3,7 +3,7 @@
 Read this after `AGENTS.md`. Open other files only when the task needs them. Rewrite the "State" and "Next" parts after every commit. Keep this file under 60 lines.
 
 ## State
-- Last code commit: BUILD-01/04 (branch label, logo preview). Core tests 747/747 on 2026-12-12.
+- Last code commit: REPO-01 (`Pages/Repos`). Core tests 749/749 on 2026-12-12.
 - BUILD-09 gap: no switch to a project's saved account (nothing stores one yet).
 - Build page is `[u]`: project card, build card, Go/Cancel, step lines. Pipeline log/step callbacks are posted to the UI thread. Never run against real GitHub.
   Branch label and logo preview are on the page. ZIP work folder is `%LOCALAPPDATA%/GitDock/work`.
@@ -39,7 +39,7 @@ Read this after `AGENTS.md`. Open other files only when the task needs them. Rew
 - `rewrite/r.log` is an untracked build log. Leave it alone and do not commit it.
 
 ## Next
-1. The next open slice in `roadmap.md`.
+1. REPO-02 on the Repositories page (new, clone, use for project).
 
 ## API for MIG-01
 - Accounts: `host.Gh.ListAccountRows()` -> `.Login`, `.IsActive`

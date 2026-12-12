@@ -9,6 +9,7 @@ using GitDock.App.Pages.Inbox;
 using GitDock.App.Pages.Migrate;
 using GitDock.App.Pages.People;
 using GitDock.App.Pages.Pipeline;
+using GitDock.App.Pages.Repos;
 using GitDock.App.Services;
 using GitDock.App.ViewModels;
 using GitDock.Core;
@@ -24,6 +25,7 @@ public sealed class ShellViewModel : ObservableBase, IShellHost
             .Register(new PageDefinition("flow", "Simple flow", "WORK", false, false, () => new FlowViewModel(this)))
             .Register(new PageDefinition("history", "History & Branches", "WORK", true, false, () => new HistoryViewModel(this)))
             .Register(new PageDefinition("build", "Commit & Build", "WORK", false, true, () => new BuildViewModel(this)))
+            .Register(new PageDefinition("repos", "Repositories", "GITHUB", false, true, () => new ReposViewModel(this)))
             .Register(new PageDefinition("inbox", "Review inbox", "TEAM", true, true, () => new InboxViewModel(this)))
             .Register(new PageDefinition("pipeline", "Pipeline", "TEAM", true, true, () => new PipelineViewModel(this)))
             .Register(new PageDefinition("club", "Club setup", "TEAM", true, true, () => new ClubViewModel(this)))

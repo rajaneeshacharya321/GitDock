@@ -56,15 +56,15 @@ Nothing is `[x]` yet, because nothing has been seen on screen by the user or run
 | BUILD-07 | Checkboxes: Commit & push, Build on GitHub, Pull first (rebase), Open folder when done, Starter files | [u] | P0 | ps:224 | Gap: not seen on screen |
 | BUILD-08 | Go button relabels itself and turns into Cancel | [u] | P0 | ps:1664 | Go and Cancel are two buttons that swap; Gap: not seen on screen |
 | BUILD-09 | Tool + sign-in + workflow-scope check, switch to project's account, `gh auth setup-git` | [u] | P0 | ps:1428 | Core `BuildPreflight.Check`, wired into Go. Gap: switching to the project's saved account (the rewrite stores none yet); not run for real |
-| BUILD-10 | Create repo (private/public) or link existing; line fresh local history up | [c] | P0 | ps:1337 | |
-| BUILD-11 | ZIP: unwrap single top folder, mirror into working copy keeping signing key | [c] | P0 | ps:1126 | Core `ZipMirror.Apply(zip, dest)` -> `MirrorResult(Ok, Message, Lines)`; managed mirror, keeps `.git` and both signing-key paths; Gap: no UI yet |
-| BUILD-12 | Generate .gitignore by project kind (Android, Node, C/C++, Python, general) | [c] | P0 | ps:1228 | Core `GitIgnoreTemplates.EnsureExists(dir)`; Gap: no UI yet |
-| BUILD-13 | Starter README + MIT LICENSE | [c] | P0 | ps:2074 | Core `StarterFiles.Ensure(dir, name, login)`; Gap: no UI yet |
-| BUILD-14 | Write Android workflow if missing, or reuse own and switch type | [c] | P0 | ps:1251 | Core `AndroidWorkflow.Prepare(dir, type, file, options)`; Gap: no UI yet |
-| BUILD-15 | Stage, refuse files > 95 MB, warn on .env/keys/.pem/.pfx | [c] | P0 | ps:1314 | Core `SendChecks` (100 MB there; PowerShell says 95, keep 95 and test it) |
-| BUILD-16 | Commit, pull --rebase (abort on conflict), push, or trigger workflow if nothing new | [c] | P0 | ps:1428 | `GitActions` commit/`Push` (false = nothing new)/`PullRebase`, `BuildRuns.Trigger`; Gap: no UI yet |
-| BUILD-17 | Wait for run (<=150 s to start, <=25 min, timer); on failure print key error lines | [c] | P0 | ps:1388-1428 | Core `BuildRuns.Wait` / `FailLines`, cancellable; Gap: no UI yet, not run against real GitHub |
-| BUILD-18 | Download artifacts, copy APKs to Downloads\GitDock Builds\<repo>\<App>_<time>.apk, open folder | [c] | P0 | ps:1586 | Core `BuildArtifacts.Download`; same-named APKs are numbered, not overwritten; Gap: no UI yet, opening the folder, not run against real GitHub |
+| BUILD-10 | Create repo (private/public) or link existing; line fresh local history up | [u] | P0 | ps:1337 | |
+| BUILD-11 | ZIP: unwrap single top folder, mirror into working copy keeping signing key | [u] | P0 | ps:1126 | Core `ZipMirror.Apply(zip, dest)` -> `MirrorResult(Ok, Message, Lines)`; managed mirror, keeps `.git` and both signing-key paths; Gap: wired into Go, not seen on screen |
+| BUILD-12 | Generate .gitignore by project kind (Android, Node, C/C++, Python, general) | [u] | P0 | ps:1228 | Core `GitIgnoreTemplates.EnsureExists(dir)`; Gap: wired into Go, not seen on screen |
+| BUILD-13 | Starter README + MIT LICENSE | [u] | P0 | ps:2074 | Core `StarterFiles.Ensure(dir, name, login)`; Gap: wired into Go, not seen on screen |
+| BUILD-14 | Write Android workflow if missing, or reuse own and switch type | [u] | P0 | ps:1251 | Core `AndroidWorkflow.Prepare(dir, type, file, options)`; Gap: wired into Go, not seen on screen |
+| BUILD-15 | Stage, refuse files > 95 MB, warn on .env/keys/.pem/.pfx | [u] | P0 | ps:1314 | Core `SendChecks` (100 MB there; PowerShell says 95, keep 95 and test it) |
+| BUILD-16 | Commit, pull --rebase (abort on conflict), push, or trigger workflow if nothing new | [u] | P0 | ps:1428 | `GitActions` commit/`Push` (false = nothing new)/`PullRebase`, `BuildRuns.Trigger`; Gap: wired into Go, not seen on screen |
+| BUILD-17 | Wait for run (<=150 s to start, <=25 min, timer); on failure print key error lines | [u] | P0 | ps:1388-1428 | Core `BuildRuns.Wait` / `FailLines`, cancellable; Gap: wired into Go, not seen on screen, not run against real GitHub |
+| BUILD-18 | Download artifacts, copy APKs to Downloads\GitDock Builds\<repo>\<App>_<time>.apk, open folder | [u] | P0 | ps:1586 | Core `BuildArtifacts.Download`; same-named APKs are numbered, not overwritten; Gap: wired into Go, not seen on screen, opening the folder, not run against real GitHub |
 | BUILD-19 | APK folder button, Install APK on USB phone (adb, hint when signatures differ) | [u] | P0 | ps:2595 | Core `PhoneInstaller` (`FindAdb`, `Install`); Gap: no UI yet, APK folder button, not run with a phone |
 
 ## HIST - History & Branches (Phase 3)
@@ -82,7 +82,7 @@ Nothing is `[x]` yet, because nothing has been seen on screen by the user or run
 
 | ID | Feature | St | Pri | PS | Gap / upgrade |
 |---|---|---|---|---|---|
-| REPO-01 | Owner box ((me) + orgs); table repository, visibility, updated, description | [ ] | P0 | ps:286, 2397 | first user of the reusable list page |
+| REPO-01 | Owner box ((me) + orgs); table repository, visibility, updated, description | [u] | P0 | ps:286, 2397 | `RepoList`, `Pages/Repos`; not seen on screen |
 | REPO-02 | New repo, Clone (adds as project), Use for project, Open | [ ] | P0 | ps:2409 | |
 | REPO-03 | Visibility (public warning), Delete (type full name, delete_repo scope), Rename, Archive/Unarchive | [ ] | P0 | ps:286 | danger levels |
 | REPO-04 | Fork (name or link), Sync fork, Star/Unstar, Watch/Stop watching | [ ] | P0 | ps:286 | |

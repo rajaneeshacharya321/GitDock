@@ -2,6 +2,7 @@
 
 ONE line per slice, newest first. The current state and next step are in `HANDOFF.md`.
 
+- 2026-12-12 REPO-01: Repositories page (owner box, list, open on GitHub); BUILD-10..18 marked [u]; Core 749/749; not seen on screen.
 - 2026-12-12 BUILD-01/04 UI: branch label (`BuildSource.BranchLabel`, 2 tests) and logo preview on the Build page; Core 747/747; not seen on screen.
 - 2026-12-12 BUILD-05/19 UI: signing-key, Install APK and APK folder buttons; App build 0 warnings; not run with a phone.
 - 2026-12-12 BUILD-02/03/04 UI: command, app name, logo + crop on the Build page; logo preview still missing; App build 0 warnings.

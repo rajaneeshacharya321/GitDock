@@ -9,6 +9,7 @@
              xmlns:migrate="using:GitDock.App.Pages.Migrate"
     xmlns:history="using:GitDock.App.Pages.History"
     xmlns:build="using:GitDock.App.Pages.Build"
+    xmlns:repos="using:GitDock.App.Pages.Repos"
              x:Class="GitDock.App.App"
              RequestedThemeVariant="Dark">
   <Application.DataTemplates>
@@ -38,6 +39,9 @@
     </DataTemplate>
     <DataTemplate DataType="build:BuildViewModel">
       <build:BuildView />
+    </DataTemplate>
+    <DataTemplate DataType="repos:ReposViewModel">
+      <repos:ReposView />
     </DataTemplate>
   </Application.DataTemplates>
   <Application.Resources>
