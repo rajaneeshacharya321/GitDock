@@ -6,9 +6,10 @@ using GitDock.Core;
 
 namespace GitDock.App.Pages.Repos;
 
-public sealed record RepoRow(string Name, string Details, string Description, string Url);
+public sealed record RepoRow(
+    string Name, string Details, string Description, string Url, bool IsPrivate = false, bool IsArchived = false);
 
-/// <summary>Repositories: pick an owner, list, open on GitHub (REPO-01).</summary>
+/// <summary>Repositories: pick an owner, list, open on GitHub (REPO-01), change one (REPO-03).</summary>
 public sealed partial class ReposViewModel : PageViewModel
 {
     private readonly IShellHost _host;
@@ -28,7 +29,37 @@ public sealed partial class ReposViewModel : PageViewModel
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(OpenCommand))]
     [NotifyCanExecuteChangedFor(nameof(CloneCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ChangeVisibilityCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ToggleArchiveCommand))]
+    [NotifyCanExecuteChangedFor(nameof(RenameCommand))]
+    [NotifyCanExecuteChangedFor(nameof(DeleteCommand))]
     private RepoRow? _selected;
+
+    /// <summary>The new name typed for Rename.</summary>
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(RenameCommand))]
+    private string _renameTo = "";
+
+    /// <summary>The full name typed to unlock Delete (danger level 3).</summary>
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(DeleteCommand))]
+    private string _deleteWord = "";
+
+    partial void OnSelectedChanged(RepoRow? value)
+    {
+        DeleteWord = "";
+        RenameTo = "";
+        OnPropertyChanged(nameof(VisibilityButtonText));
+        OnPropertyChanged(nameof(ArchiveButtonText));
+    }
+
+    /// <summary>The picked repository as "owner/name", or null.</summary>
+    private string? FullName => Selected is { } row && (Owner ?? _host.Login) is { Length: > 0 } owner
+        ? owner + "/" + row.Name
+        : null;
+
+    public string VisibilityButtonText => Selected is { IsPrivate: false } ? "Make private" : "Make public";
+    public string ArchiveButtonText => Selected is { IsArchived: true } ? "Unarchive" : "Archive";
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(CreateCommand))]
@@ -53,7 +84,7 @@ public sealed partial class ReposViewModel : PageViewModel
             owners = [me, .. RepoList.Organizations(_host.Gh)];
             rows = RepoList.Load(_host.Gh, me, owner)
                 .Select(r => new RepoRow(r.Name, RepoList.Details(r), r.Description ?? "",
-                    $"https://github.com/{owner}/{r.Name}"))
+                    $"https://github.com/{owner}/{r.Name}", r.IsPrivate, r.IsArchived))
                 .ToList();
             return $"{rows.Count} repositories for {owner}.";
         });
@@ -108,11 +139,111 @@ public sealed partial class ReposViewModel : PageViewModel
         if (result?.Folder is { } folder) _host.Open(folder);
     }
 
+    private bool CanChange() => !_host.IsBusy && Selected != null;
+
+    private async Task<RepoManageResult?> ChangeAsync(string title, Func<RepoManage, string, RepoManageResult> action)
+    {
+        if (FullName is not { } full) return null;
+        RepoManageResult? result = null;
+        await _host.RunJobAsync(title, () =>
+        {
+            result = action(new RepoManage(GhClient.CreateRunner()), full);
+            return result.Message;
+        });
+        return result;
+    }
+
+    /// <summary>Public to private or back (level 2: asks first, with a stronger warning for public).</summary>
+    [RelayCommand(CanExecute = nameof(CanChange))]
+    private async Task ChangeVisibilityAsync()
+    {
+        if (FullName is not { } full || Selected is not { } row) return;
+        var makePublic = row.IsPrivate;
+        var message = makePublic
+            ? $"Make {full} public? Anyone on the internet will be able to see all of its code and history."
+            : $"Make {full} private? Only you and the people you invited will be able to see it. Stars and watchers may be lost.";
+        if (!await _host.Dialogs.ConfirmAsync("Change visibility", message, makePublic ? "Make public" : "Make private"))
+            return;
+        if (await ChangeAsync("Change visibility", (m, f) => m.SetVisibility(f, makePublic)) is { Ok: true })
+            await LoadAsync();
+    }
+
+    /// <summary>Archive makes the repository read-only; Unarchive brings it back (level 2).</summary>
+    [RelayCommand(CanExecute = nameof(CanChange))]
+    private async Task ToggleArchiveAsync()
+    {
+        if (FullName is not { } full || Selected is not { } row) return;
+        var archive = !row.IsArchived;
+        var message = archive
+            ? $"Archive {full}? It becomes read-only: nobody can push, open issues or comment until you unarchive it."
+            : $"Unarchive {full}? People can push and comment again.";
+        if (!await _host.Dialogs.ConfirmAsync(archive ? "Archive repository" : "Unarchive repository", message,
+                archive ? "Archive" : "Unarchive"))
+            return;
+        if (await ChangeAsync(archive ? "Archive" : "Unarchive", (m, f) => m.SetArchived(f, archive)) is { Ok: true })
+            await LoadAsync();
+    }
+
+    private bool CanRename() => CanChange() && RenameTo.Trim().Length > 0;
+
+    /// <summary>Gives the repository a new name (level 2). GitHub keeps redirects from the old address.</summary>
+    [RelayCommand(CanExecute = nameof(CanRename))]
+    private async Task RenameAsync()
+    {
+        if (FullName is not { } full) return;
+        var newName = RenameTo.Trim();
+        if (!await _host.Dialogs.ConfirmAsync("Rename repository",
+                $"Rename {full} to {newName}? Projects that point at the old name need the new one.", "Rename"))
+            return;
+        if (await ChangeAsync("Rename", (m, f) => m.Rename(f, newName)) is { Ok: true })
+        {
+            RenameTo = "";
+            await LoadAsync();
+        }
+    }
+
+    private bool CanDelete()
+        => CanChange() && FullName is { } full && RepoManage.DeleteConfirmed(full, DeleteWord);
+
+    /// <summary>Deletes the repository for good (level 3: the full name must be typed first).</summary>
+    [RelayCommand(CanExecute = nameof(CanDelete))]
+    private async Task DeleteAsync()
+    {
+        if (FullName is not { } full) return;
+        var typed = DeleteWord;
+        DeleteWord = "";
+        var result = await ChangeAsync("Delete repository", (m, f) => m.Delete(f, typed));
+        if (result is { NeedsDeleteScope: true })
+        {
+            if (await _host.Dialogs.ConfirmAsync("One more permission",
+                    "GitHub needs one more permission (delete_repo) for this. Open the sign-in window to grant it?",
+                    "Open sign-in"))
+            {
+                var granted = false;
+                try
+                {
+                    granted = await _host.Launcher.RunGhInWindowAsync(GhClient.RefreshArguments("delete_repo"));
+                }
+                catch (Exception ex)
+                {
+                    _host.AddLog("ERROR: could not start GitHub CLI: " + ex.Message);
+                }
+                _host.AddLog(granted
+                    ? "Permission updated - type the name and press Delete again."
+                    : "The sign-in did not finish. Nothing was changed.");
+            }
+            return;
+        }
+        if (result is { Ok: true }) await LoadAsync();
+    }
+
     public override void OnSessionReset()
     {
         Owners = [];
         Owner = null;
         Rows = [];
+        DeleteWord = "";
+        RenameTo = "";
     }
 
     private void OnHostChanged(object? sender, PropertyChangedEventArgs e)
@@ -121,5 +252,9 @@ public sealed partial class ReposViewModel : PageViewModel
         LoadCommand.NotifyCanExecuteChanged();
         CreateCommand.NotifyCanExecuteChanged();
         CloneCommand.NotifyCanExecuteChanged();
+        ChangeVisibilityCommand.NotifyCanExecuteChanged();
+        ToggleArchiveCommand.NotifyCanExecuteChanged();
+        RenameCommand.NotifyCanExecuteChanged();
+        DeleteCommand.NotifyCanExecuteChanged();
     }
 }
