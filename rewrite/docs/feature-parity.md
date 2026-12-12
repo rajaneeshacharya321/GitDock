@@ -90,7 +90,7 @@ Nothing is `[x]` yet, because nothing has been seen on screen by the user or run
 | REPO-06 | Copy clone link, Open on GitHub, Settings..., Backup (full mirror) to folder, right-click More menu | [u] | P0 | ps:2418 | `RepoActions.Backup`; buttons + context menu. Gap: PowerShell "Settings..." opens the in-app Settings page (secrets, access, website), which is not ported, so this opens GitHub's page instead; not seen on screen; not run against GitHub |
 | ACT-01 | Runs table (#, workflow, title, branch, coloured result, started) | [u] | P0 | ps:307, 1698 | `ActionRuns`, Actions page (list). Gap: result not coloured; not seen on screen |
 | ACT-02 | Refresh, Re-run, Cancel run, Delete run, Open | [u] | P0 | ps:307 | Gap: not seen on screen; not run against GitHub |
-| ACT-03 | Download artifacts, Failed log (key lines), Full log viewer | [ ] | P0 | ps:1414 | |
+| ACT-03 | Download artifacts, Failed log (key lines), Full log viewer | [u] | P0 | ps:1414 | A re-download goes to a new folder instead of replacing. Gap: long logs show only the end; not seen on screen; not run against GitHub |
 | ACT-04 | Run workflow (workflow, ref, inputs), Workflows (turn on/off) | [ ] | P0 | ps:2505 | |
 | REL-01 | Table (tag, title, published, Release/Draft/Pre-release) | [ ] | P0 | ps:319, 1711 | |
 | REL-02 | New release (next version suggested, title, notes, auto-notes, draft, pre-release, attach files), Edit, Upload files | [ ] | P0 | ps:319 | |

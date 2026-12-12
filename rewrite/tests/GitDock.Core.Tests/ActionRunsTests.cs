@@ -28,6 +28,26 @@ public class ActionRunsTests
     }
 
     [Fact]
+    public void Download_never_reuses_a_folder()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "gitdock-ar-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(Path.Combine(root, "app", "run-2"));
+        try
+        {
+            var folder = ActionRuns.FreeFolder(root, "me/app", 2);
+            var gh = new Fake("");
+
+            Assert.Equal(Path.Combine(root, "app", "run-2-2"), folder);
+            Assert.True(new ActionRuns(gh).Download("me/app", 9, folder).Ok);
+            Assert.Equal($"run download 9 -R me/app -D {folder}", gh.Calls.Single());
+        }
+        finally
+        {
+            Directory.Delete(root, true);
+        }
+    }
+
+    [Fact]
     public void Actions_name_the_run_and_repository()
     {
         var gh = new Fake("not json");

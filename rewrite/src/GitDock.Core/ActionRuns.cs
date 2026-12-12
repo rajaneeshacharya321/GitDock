@@ -30,6 +30,48 @@ public sealed class ActionRuns(IToolRunner gh)
     public RepoManageResult Cancel(string repo, long id) => Act("cancel", repo, id, "Asked GitHub to cancel the run.");
     public RepoManageResult Delete(string repo, long id) => Act("delete", repo, id, "Run deleted.");
 
+    /// <summary>A folder under <paramref name="root"/> that does not exist yet; nothing is ever overwritten.</summary>
+    public static string FreeFolder(string root, string repo, long number)
+    {
+        var first = Path.Combine(root, repo.Split('/')[^1], "run-" + number);
+        var folder = first;
+        for (var i = 2; Directory.Exists(folder) || File.Exists(folder); i++) folder = first + "-" + i;
+        return folder;
+    }
+
+    public RepoActionResult Download(string repo, long id, string folder)
+    {
+        var r = gh.Run(AppContext.BaseDirectory, ["run", "download", id.ToString(), "-R", repo, "-D", folder],
+            TimeSpan.FromMinutes(20));
+        if (r.Succeeded) return new(true, "Saved to " + folder, folder);
+        var why = r.Error + " " + r.Output;
+        return new(false, why.Contains("no valid artifacts") || why.Contains("no artifact")
+            ? "That run has no downloadable files."
+            : "Could not download: " + r.Error.Trim());
+    }
+
+    /// <summary>The important lines of the steps that failed.</summary>
+    public string FailedLines(string repo, long id)
+    {
+        var r = Gh("run", "view", id.ToString(), "-R", repo, "--log-failed");
+        if (!r.Succeeded) return "Could not read the log: " + r.Error.Trim();
+        var lines = BuildRuns.FailLines(r.Output + "\n" + r.Error);
+        return lines.Count == 0
+            ? "No failed steps found in that run."
+            : "Key lines:\n" + string.Join("\n", lines.Select(l => "   " + l.Trim()));
+    }
+
+    /// <summary>The whole log, cut to its last part when very long. Ok is false when it could not be read.</summary>
+    public RepoActionResult FullLog(string repo, long id)
+    {
+        const int Max = 200_000;
+        var r = Gh("run", "view", id.ToString(), "-R", repo, "--log");
+        if (!r.Succeeded) return new(false, "Could not read the log: " + r.Error.Trim());
+        return new(true, r.Output.Length <= Max
+            ? r.Output
+            : "(Only the end of the log is shown.)\n" + r.Output[^Max..]);
+    }
+
     private RepoManageResult Act(string verb, string repo, long id, string done)
     {
         var r = Gh("run", verb, id.ToString(), "-R", repo);

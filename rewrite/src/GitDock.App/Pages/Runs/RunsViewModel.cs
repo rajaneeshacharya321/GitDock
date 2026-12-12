@@ -29,6 +29,9 @@ public sealed partial class RunsViewModel : PageViewModel
     [NotifyCanExecuteChangedFor(nameof(RerunCommand))]
     [NotifyCanExecuteChangedFor(nameof(CancelCommand))]
     [NotifyCanExecuteChangedFor(nameof(DeleteCommand))]
+    [NotifyCanExecuteChangedFor(nameof(DownloadCommand))]
+    [NotifyCanExecuteChangedFor(nameof(FailedLinesCommand))]
+    [NotifyCanExecuteChangedFor(nameof(FullLogCommand))]
     private ActionRun? _selected;
 
     private bool CanRefresh() => !_host.IsBusy && _host.GitHubRepoFullName != null;
@@ -65,6 +68,41 @@ public sealed partial class RunsViewModel : PageViewModel
     private Task DeleteAsync() => ActAsync("Delete run", "Delete this run and its log for good?",
         (a, repo, id) => a.Delete(repo, id));
 
+    [RelayCommand(CanExecute = nameof(CanAct))]
+    private async Task DownloadAsync()
+    {
+        if (_repo is not { } repo || Selected is not { } run) return;
+        var root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads", "GitDock Builds");
+        var folder = ActionRuns.FreeFolder(root, repo, run.Number);
+        RepoActionResult? result = null;
+        await _host.RunJobAsync("Download files", () =>
+        {
+            result = new ActionRuns(GhClient.CreateRunner()).Download(repo, run.Id, folder);
+            return result.Message;
+        });
+        if (result is { Ok: true }) _host.Launcher.OpenFolder(folder);
+    }
+
+    [RelayCommand(CanExecute = nameof(CanAct))]
+    private async Task FailedLinesAsync()
+    {
+        if (_repo is not { } repo || Selected is not { } run) return;
+        await _host.RunJobAsync("Failed log", () => new ActionRuns(GhClient.CreateRunner()).FailedLines(repo, run.Id));
+    }
+
+    [RelayCommand(CanExecute = nameof(CanAct))]
+    private async Task FullLogAsync()
+    {
+        if (_repo is not { } repo || Selected is not { } run) return;
+        RepoActionResult? result = null;
+        await _host.RunJobAsync("Full log", () =>
+        {
+            result = new ActionRuns(GhClient.CreateRunner()).FullLog(repo, run.Id);
+            return result.Ok ? "Log read." : result.Message;
+        });
+        if (result is { Ok: true }) _host.Dialogs.ShowText($"{run.Workflow} #{run.Number}", result.Message);
+    }
+
     private async Task ActAsync(string title, string? question, Func<ActionRuns, string, long, RepoManageResult> action)
     {
         if (_repo is not { } repo || Selected is not { } run) return;
@@ -95,5 +133,8 @@ public sealed partial class RunsViewModel : PageViewModel
         RerunCommand.NotifyCanExecuteChanged();
         CancelCommand.NotifyCanExecuteChanged();
         DeleteCommand.NotifyCanExecuteChanged();
+        DownloadCommand.NotifyCanExecuteChanged();
+        FailedLinesCommand.NotifyCanExecuteChanged();
+        FullLogCommand.NotifyCanExecuteChanged();
     }
 }
