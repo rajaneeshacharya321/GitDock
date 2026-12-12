@@ -47,7 +47,8 @@ Read this after `AGENTS.md`. Open other files only when the task needs them. Rew
 - `rewrite/r.log` is an untracked build log. Leave it alone and do not commit it.
 
 ## Next
-1. SET-01..05 (repo settings page: secrets, variables, collaborators, website, branch protection, webhooks, deploy keys; ps:368, 2437-2474), then EXP-01/02.
+1. EXP-01/02 (search repositories/code/notifications; open, fork, star, clone, watch, mark all read; ps:379, 2475), then LOG-01/APP-07, BAK-01/02, APP-01/02.
+- Small gap to close: Repositories "Settings..." still opens GitHub; it could open the `settings` page with the picked repository.
 
 ## API for MIG-01
 - Accounts: `host.Gh.ListAccountRows()` -> `.Login`, `.IsActive`

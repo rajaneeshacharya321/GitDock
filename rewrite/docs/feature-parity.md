@@ -100,11 +100,11 @@ Nothing is `[x]` yet, because nothing has been seen on screen by the user or run
 | ISS-03 | Merge PR (squash / merge commit / rebase, optionally delete branch) | [u] | P0 | ps:329 | `IssueActions.Merge(repo, n, MergeMethod, deleteBranch)`, `CanMerge`; merge card with a confirm dialog (level 2). Only open non-draft PRs; GitHub still applies the branch rules and its refusal is logged. Gap: not seen on screen; not run against GitHub |
 | ISS-04 | Labels, Assign to me, Approve, Request changes, View diff, Checkout PR, Open | [u] | P0 | ps:329, 3221-3263 | `IssueActions.AddLabels`, `AssignToMe`, `Approve`, `RequestChanges`, `Diff`, `Checkout`; on the Issues page, confirm before Approve and Check out. Gap: not seen on screen; not run against GitHub |
 | GIST-01 | Table (description, files, visibility, updated, id); Refresh, New (public/secret), Open, Clone, Description, Delete | [u] | P0 | ps:361, 2423 | `GistActions`, Gists page. Gap: not seen on screen; not run against GitHub |
-| SET-01 | Secrets (write-only, hidden input), Variables | [ ] | P0 | ps:368, 2441-2475 | |
-| SET-02 | Collaborators (invite with permission level) | [ ] | P0 | ps:368 | |
-| SET-03 | Website/Pages (enable from branch with / or /docs, open site) | [ ] | P0 | ps:368 | |
-| SET-04 | Branch protection (protect/unprotect selected branch) | [ ] | P0 | ps:368 | reuse `ClubRules.ProtectionBody` |
-| SET-05 | Webhooks, Deploy keys | [ ] | P0 | ps:368 | |
+| SET-01 | Secrets (write-only, hidden input), Variables | [u] | P0 | ps:368, 2441-2475 | `RepoConfig`, Repo settings page (`$` in a secret is escaped; the PowerShell app did not). Gap: not seen on screen; not run against GitHub |
+| SET-02 | Collaborators (invite with permission level) | [u] | P0 | ps:368 | `RepoConfig.Invite`/`Delete`. Gap: not seen on screen; not run against GitHub |
+| SET-03 | Website/Pages (enable from branch with / or /docs, open site) | [u] | P0 | ps:368 | `RepoConfig.EnableSite`. Gap: not seen on screen; not run against GitHub |
+| SET-04 | Branch protection (protect/unprotect selected branch) | [u] | P0 | ps:368 | Same rule body as the PowerShell app (no approval count), not `ClubRules.ProtectionBody`. Gap: not seen on screen; not run against GitHub |
+| SET-05 | Webhooks, Deploy keys | [u] | P0 | ps:368 | `RepoConfig.AddWebhook`/`AddDeployKey` (a private key is refused). Gap: not seen on screen; not run against GitHub |
 | EXP-01 | Search: Repositories / Code / Notifications (GitHub syntax, Enter runs) | [ ] | P0 | ps:379, 2475 | |
 | EXP-02 | Open, Fork, Star, Clone, Watch, Mark all read | [ ] | P0 | ps:379 | |
 

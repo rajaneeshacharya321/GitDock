@@ -1,0 +1,95 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:GitDock.App.Pages.Settings"
+             xmlns:core="using:GitDock.Core"
+             x:Class="GitDock.App.Pages.Settings.SettingsView"
+             x:DataType="vm:SettingsViewModel">
+  <ScrollViewer>
+    <StackPanel Spacing="4" MaxWidth="760" HorizontalAlignment="Left">
+      <TextBlock Classes="pageTitle" Text="Repository settings" Margin="0,0,0,12" />
+      <Border Classes="card">
+        <StackPanel Spacing="8">
+          <TextBlock Text="Repository" />
+          <TextBox Text="{Binding Repo}" MinWidth="360" PlaceholderText="owner/name"
+                   ToolTip.Tip="The repository to change. Filled in from the open project." />
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <ComboBox ItemsSource="{Binding Sections}" SelectedIndex="{Binding SectionIndex}" MinWidth="200"
+                      ToolTip.Tip="Which kind of setting to look at." />
+            <Button Classes="primary" Content="Refresh" Command="{Binding RefreshCommand}"
+                    ToolTip.Tip="Reads the list from GitHub. Changes nothing." />
+          </StackPanel>
+          <TextBlock Classes="muted" TextWrapping="Wrap" Text="{Binding Explanation}" />
+          <ListBox ItemsSource="{Binding Rows}" SelectedItem="{Binding Selected}" MaxHeight="320"
+                   ToolTip.Tip="Pick an entry.">
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="core:ConfigRow">
+                <StackPanel>
+                  <TextBlock Text="{Binding Name}" TextWrapping="Wrap" />
+                  <TextBlock Classes="muted" Text="{Binding Detail}" TextWrapping="Wrap" />
+                </StackPanel>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Classes="danger" Content="{Binding DeleteText}" Command="{Binding DeleteCommand}"
+                    ToolTip.Tip="Asks you to confirm, then removes the picked entry on GitHub." />
+            <Button Content="Open site" Command="{Binding OpenSiteCommand}" IsVisible="{Binding IsWebsite}"
+                    ToolTip.Tip="Shows the website in your browser." />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+
+      <Border Classes="card">
+        <StackPanel Spacing="8">
+          <StackPanel Spacing="8" IsVisible="{Binding IsNameValue}">
+            <TextBlock Text="Name" />
+            <TextBox Text="{Binding Name}" MinWidth="360" PlaceholderText="API_KEY"
+                     ToolTip.Tip="Letters, digits and underscores." />
+            <TextBlock Text="Value" />
+            <TextBox Text="{Binding SecretValue}" PasswordChar="*" MinWidth="360" IsVisible="{Binding IsSecrets}"
+                     ToolTip.Tip="Hidden while you type. GitHub never shows it again." />
+            <TextBox Text="{Binding Value}" MinWidth="360" IsVisible="{Binding IsVariables}"
+                     ToolTip.Tip="The value workflows will read." />
+          </StackPanel>
+
+          <StackPanel Spacing="8" IsVisible="{Binding IsPeople}">
+            <TextBlock Text="GitHub user name" />
+            <TextBox Text="{Binding User}" MinWidth="360" ToolTip.Tip="The person to invite." />
+            <ComboBox ItemsSource="{Binding Permissions}" SelectedItem="{Binding Permission}" MinWidth="150"
+                      ToolTip.Tip="read = look only, write = add work, admin = full control." />
+          </StackPanel>
+
+          <StackPanel Spacing="8" IsVisible="{Binding IsWebsite}">
+            <TextBlock Text="Branch with the site" />
+            <TextBox Text="{Binding SiteBranch}" MinWidth="360" ToolTip.Tip="Usually main." />
+            <ComboBox ItemsSource="{Binding SiteFolders}" SelectedItem="{Binding SiteFolder}" MinWidth="150"
+                      ToolTip.Tip="/ is the top folder of the repository." />
+          </StackPanel>
+
+          <TextBlock Classes="muted" IsVisible="{Binding IsBranches}" Text="Pick a branch in the list, then protect it." />
+
+          <StackPanel Spacing="8" IsVisible="{Binding IsWebhooks}">
+            <TextBlock Text="Address to call" />
+            <TextBox Text="{Binding HookUrl}" MinWidth="360" PlaceholderText="https://"
+                     ToolTip.Tip="Where GitHub sends the news." />
+            <TextBlock Text="Events (comma separated)" />
+            <TextBox Text="{Binding HookEvents}" MinWidth="360" ToolTip.Tip="For example push, release." />
+          </StackPanel>
+
+          <StackPanel Spacing="8" IsVisible="{Binding IsKeys}">
+            <TextBlock Text="Title" />
+            <TextBox Text="{Binding KeyTitle}" MinWidth="360" ToolTip.Tip="A name to recognise the server by." />
+            <TextBlock Text="Public key" />
+            <TextBox Text="{Binding PublicKey}" AcceptsReturn="True" MinHeight="70" MinWidth="360"
+                     PlaceholderText="ssh-ed25519 AAAA..." ToolTip.Tip="The public half only (the .pub file)." />
+            <CheckBox Content="Read-only" IsChecked="{Binding KeyReadOnly}"
+                      ToolTip.Tip="The server can download code but not change it." />
+          </StackPanel>
+
+          <Button Classes="primary" Content="{Binding SaveText}" Command="{Binding SaveCommand}"
+                  ToolTip.Tip="Makes this change on GitHub." />
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>
