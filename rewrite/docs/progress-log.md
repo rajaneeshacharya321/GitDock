@@ -2,6 +2,7 @@
 
 ONE line per slice, newest first. The current state and next step are in `HANDOFF.md`.
 
+- 2026-12-12 GIST-01: `GistActions` (list, new, description, delete, clone) + Gists page (section GITHUB, id `gists`); build 0 warnings, Core 885/885; not seen on screen, not run against GitHub.
 - 2026-12-12 ISS-04: labels, assign to me, approve, request changes, view diff, check out PR on the Issues page; build 0 warnings, Core 874/874; not seen on screen, not run against GitHub.
 - 2026-12-12 ISS-03: `IssueActions.Merge` (squash / merge commit / rebase, delete branch) + merge card with confirm dialog; build 0 warnings, Core 870/870; not seen on screen, not run against GitHub.
 - 2026-12-12 ISS-02: `IssueActions` new issue, new PR (push first, default base), comment, close, reopen + two cards on the Issues page; build 0 warnings, Core 865/865; not seen on screen, not run against GitHub.

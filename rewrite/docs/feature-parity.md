@@ -99,7 +99,7 @@ Nothing is `[x]` yet, because nothing has been seen on screen by the user or run
 | ISS-02 | New issue, New PR (from current branch, pushes first), Comment, Close, Reopen | [u] | P0 | ps:329 | `IssueActions.CreateIssue`, `CreatePullRequest` (pushes, base = GitHub default branch, refuses on it), `Comment`, `Close`, `Reopen`; two cards on the Issues page. Gap: not seen on screen; not run against GitHub |
 | ISS-03 | Merge PR (squash / merge commit / rebase, optionally delete branch) | [u] | P0 | ps:329 | `IssueActions.Merge(repo, n, MergeMethod, deleteBranch)`, `CanMerge`; merge card with a confirm dialog (level 2). Only open non-draft PRs; GitHub still applies the branch rules and its refusal is logged. Gap: not seen on screen; not run against GitHub |
 | ISS-04 | Labels, Assign to me, Approve, Request changes, View diff, Checkout PR, Open | [u] | P0 | ps:329, 3221-3263 | `IssueActions.AddLabels`, `AssignToMe`, `Approve`, `RequestChanges`, `Diff`, `Checkout`; on the Issues page, confirm before Approve and Check out. Gap: not seen on screen; not run against GitHub |
-| GIST-01 | Table (description, files, visibility, updated, id); Refresh, New (public/secret), Open, Clone, Description, Delete | [ ] | P0 | ps:361, 2423 | |
+| GIST-01 | Table (description, files, visibility, updated, id); Refresh, New (public/secret), Open, Clone, Description, Delete | [u] | P0 | ps:361, 2423 | `GistActions`, Gists page. Gap: not seen on screen; not run against GitHub |
 | SET-01 | Secrets (write-only, hidden input), Variables | [ ] | P0 | ps:368, 2441-2475 | |
 | SET-02 | Collaborators (invite with permission level) | [ ] | P0 | ps:368 | |
 | SET-03 | Website/Pages (enable from branch with / or /docs, open site) | [ ] | P0 | ps:368 | |

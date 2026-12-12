@@ -13,6 +13,7 @@
     xmlns:runs="using:GitDock.App.Pages.Runs"
     xmlns:releases="using:GitDock.App.Pages.Releases"
     xmlns:issues="using:GitDock.App.Pages.Issues"
+    xmlns:gists="using:GitDock.App.Pages.Gists"
              x:Class="GitDock.App.App"
              RequestedThemeVariant="Dark">
   <Application.DataTemplates>
@@ -54,6 +55,9 @@
     </DataTemplate>
     <DataTemplate DataType="issues:IssuesViewModel">
       <issues:IssuesView />
+    </DataTemplate>
+    <DataTemplate DataType="gists:GistsViewModel">
+      <gists:GistsView />
     </DataTemplate>
   </Application.DataTemplates>
   <Application.Resources>

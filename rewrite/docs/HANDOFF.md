@@ -47,7 +47,7 @@ Read this after `AGENTS.md`. Open other files only when the task needs them. Rew
 - `rewrite/r.log` is an untracked build log. Leave it alone and do not commit it.
 
 ## Next
-1. GIST-01 (gists page: list, new public/secret, open, clone, description, delete; ps:361, 2423), then SET-01..05.
+1. SET-01..05 (repo settings page: secrets, variables, collaborators, website, branch protection, webhooks, deploy keys; ps:368, 2437-2474), then EXP-01/02.
 
 ## API for MIG-01
 - Accounts: `host.Gh.ListAccountRows()` -> `.Login`, `.IsActive`
