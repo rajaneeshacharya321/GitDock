@@ -58,11 +58,11 @@ public sealed class RepoManage(IToolRunner gh)
             : new(false, "Could not rename it: " + Reason(r));
     }
 
-    /// <summary>Archived repositories are read-only on GitHub until they are unarchived.</summary>
+    /// <summary>Archived repositories are read-only on GitHub until they are unarchived. Uses the API like the old app (gh 2.48 has no unarchive).</summary>
     public RepoManageResult SetArchived(string full, bool archive)
     {
         if (!IsValidFullName(full)) return Invalid();
-        var r = Run(["repo", archive ? "archive" : "unarchive", full, "--yes"]);
+        var r = Run(["api", "--method", "PATCH", "repos/" + full, "-F", archive ? "archived=true" : "archived=false"]);
         return r.Succeeded
             ? new(true, full + (archive ? " is archived (read-only)." : " is active again."))
             : new(false, "Could not " + (archive ? "archive" : "unarchive") + " it: " + Reason(r));

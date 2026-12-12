@@ -102,7 +102,11 @@ public class RepoManageTests
         Assert.True(new RepoManage(gh).SetArchived("me/app", true).Ok);
         Assert.True(new RepoManage(gh).SetArchived("me/app", false).Ok);
 
-        Assert.Equal(new[] { "repo archive me/app --yes", "repo unarchive me/app --yes" }, gh.Calls);
+        Assert.Equal(new[]
+        {
+            "api --method PATCH repos/me/app -F archived=true",
+            "api --method PATCH repos/me/app -F archived=false",
+        }, gh.Calls);
     }
 
     [Fact]

@@ -2,6 +2,7 @@
 
 ONE line per slice, newest first. The current state and next step are in `HANDOFF.md`.
 
+- 2026-12-12 REPO-04: `RepoSocial` (`ParseSpec`, fork, sync fork, star, watch) + "Fork, star and watch" card; archive switched to `gh api PATCH` like the PowerShell app; Core 785/785, App build 0 warnings; not seen on screen, not run against GitHub.
 - 2026-12-12 REPO-03: `RepoManage` (visibility, delete with typed full name + delete_repo grant, rename, archive) and a "Change the selected repository" card; Core 769/769, App build 0 warnings; not seen on screen, not run against GitHub.
 - 2026-12-12 REPO-02: new repository + clone-and-open (`RepoActions`, `IShellHost.Open`); Core 756/756; not run against GitHub.
 - 2026-12-12 REPO-01: Repositories page (owner box, list, open on GitHub); BUILD-10..18 marked [u]; Core 749/749; not seen on screen.

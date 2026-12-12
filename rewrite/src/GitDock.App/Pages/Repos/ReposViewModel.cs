@@ -33,6 +33,11 @@ public sealed partial class ReposViewModel : PageViewModel
     [NotifyCanExecuteChangedFor(nameof(ToggleArchiveCommand))]
     [NotifyCanExecuteChangedFor(nameof(RenameCommand))]
     [NotifyCanExecuteChangedFor(nameof(DeleteCommand))]
+    [NotifyCanExecuteChangedFor(nameof(SyncForkCommand))]
+    [NotifyCanExecuteChangedFor(nameof(StarCommand))]
+    [NotifyCanExecuteChangedFor(nameof(UnstarCommand))]
+    [NotifyCanExecuteChangedFor(nameof(WatchCommand))]
+    [NotifyCanExecuteChangedFor(nameof(StopWatchingCommand))]
     private RepoRow? _selected;
 
     /// <summary>The new name typed for Rename.</summary>
@@ -237,6 +242,64 @@ public sealed partial class ReposViewModel : PageViewModel
         if (result is { Ok: true }) await LoadAsync();
     }
 
+    /// <summary>A repository to fork: owner/name or a GitHub link.</summary>
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(ForkCommand))]
+    private string _forkText = "";
+
+    private bool CanFork() => !_host.IsBusy && ForkText.Trim().Length > 0;
+
+    /// <summary>Copies someone's repository into your account (nothing is downloaded).</summary>
+    [RelayCommand(CanExecute = nameof(CanFork))]
+    private async Task ForkAsync()
+    {
+        var text = ForkText;
+        RepoManageResult? result = null;
+        await _host.RunJobAsync("Fork", () =>
+        {
+            result = new RepoSocial(GhClient.CreateRunner()).Fork(text);
+            return result.Message;
+        });
+        if (result is not { Ok: true }) return;
+        ForkText = "";
+        await LoadAsync();
+    }
+
+    private async Task<RepoManageResult?> SocialAsync(string title, Func<RepoSocial, string, RepoManageResult> action)
+    {
+        if (FullName is not { } full) return null;
+        RepoManageResult? result = null;
+        await _host.RunJobAsync(title, () =>
+        {
+            result = action(new RepoSocial(GhClient.CreateRunner()), full);
+            return result.Message;
+        });
+        return result;
+    }
+
+    /// <summary>Brings the selected fork up to date with its original (level 2: asks first).</summary>
+    [RelayCommand(CanExecute = nameof(CanChange))]
+    private async Task SyncForkAsync()
+    {
+        if (FullName is not { } full) return;
+        if (!await _host.Dialogs.ConfirmAsync("Sync fork",
+                $"Bring {full} up to date with the repository it was forked from?", "Sync"))
+            return;
+        await SocialAsync("Sync fork", (s, f) => s.SyncFork(f));
+    }
+
+    [RelayCommand(CanExecute = nameof(CanChange))]
+    private Task StarAsync() => SocialAsync("Star", (s, f) => s.SetStar(f, true));
+
+    [RelayCommand(CanExecute = nameof(CanChange))]
+    private Task UnstarAsync() => SocialAsync("Unstar", (s, f) => s.SetStar(f, false));
+
+    [RelayCommand(CanExecute = nameof(CanChange))]
+    private Task WatchAsync() => SocialAsync("Watch", (s, f) => s.SetWatch(f, true));
+
+    [RelayCommand(CanExecute = nameof(CanChange))]
+    private Task StopWatchingAsync() => SocialAsync("Stop watching", (s, f) => s.SetWatch(f, false));
+
     public override void OnSessionReset()
     {
         Owners = [];
@@ -256,5 +319,11 @@ public sealed partial class ReposViewModel : PageViewModel
         ToggleArchiveCommand.NotifyCanExecuteChanged();
         RenameCommand.NotifyCanExecuteChanged();
         DeleteCommand.NotifyCanExecuteChanged();
+        ForkCommand.NotifyCanExecuteChanged();
+        SyncForkCommand.NotifyCanExecuteChanged();
+        StarCommand.NotifyCanExecuteChanged();
+        UnstarCommand.NotifyCanExecuteChanged();
+        WatchCommand.NotifyCanExecuteChanged();
+        StopWatchingCommand.NotifyCanExecuteChanged();
     }
 }

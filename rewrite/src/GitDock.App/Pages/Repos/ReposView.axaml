@@ -42,6 +42,29 @@
       </Border>
       <Border Classes="card">
         <StackPanel Spacing="8">
+          <TextBlock Classes="cardTitle" Text="Fork, star and watch" />
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <TextBox Text="{Binding ForkText}" PlaceholderText="owner/name or a GitHub link" MinWidth="300"
+                     ToolTip.Tip="Any public repository you want your own copy of." />
+            <Button Content="Fork" Command="{Binding ForkCommand}"
+                    ToolTip.Tip="Copies that repository into your account. Nothing is downloaded to this computer." />
+          </StackPanel>
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Content="Sync fork" Command="{Binding SyncForkCommand}"
+                    ToolTip.Tip="Brings the selected fork up to date with the repository it was copied from. Asks first." />
+            <Button Content="Star" Command="{Binding StarCommand}"
+                    ToolTip.Tip="Bookmarks the selected repository on your GitHub profile." />
+            <Button Content="Unstar" Command="{Binding UnstarCommand}"
+                    ToolTip.Tip="Removes your star from the selected repository." />
+            <Button Content="Watch" Command="{Binding WatchCommand}"
+                    ToolTip.Tip="Get notifications about everything that happens in the selected repository." />
+            <Button Content="Stop watching" Command="{Binding StopWatchingCommand}"
+                    ToolTip.Tip="Stops notifications from the selected repository." />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+      <Border Classes="card">
+        <StackPanel Spacing="8">
           <TextBlock Classes="cardTitle" Text="Change the selected repository" />
           <StackPanel Orientation="Horizontal" Spacing="8">
             <Button Content="{Binding VisibilityButtonText}" Command="{Binding ChangeVisibilityCommand}"

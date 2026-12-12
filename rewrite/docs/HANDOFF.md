@@ -3,7 +3,8 @@
 Read this after `AGENTS.md`. Open other files only when the task needs them. Rewrite the "State" and "Next" parts after every commit. Keep this file under 60 lines.
 
 ## State
-- Last code commit: REPO-03 (visibility, delete, rename, archive). Core tests 769/769 on 2026-12-12.
+- Last code commit: REPO-04 (fork, sync, star, watch). Core tests 785/785 on 2026-12-12.
+- REPO-04: `new RepoSocial(GhClient.CreateRunner())` -> `Fork(text)`, `SyncFork(full)`, `SetStar(full, bool)`, `SetWatch(full, bool)` -> `RepoManageResult`; `RepoSocial.ParseSpec(text)` -> "owner/name" or null (links ok). Page helper `SocialAsync`.
 - REPO-03: `new RepoManage(GhClient.CreateRunner())` -> `SetVisibility(full, makePublic)`, `Delete(full, typed)`, `Rename(full, newName)`, `SetArchived(full, archive)` -> `RepoManageResult(Ok, Message, NeedsDeleteScope)`. On `NeedsDeleteScope` the page asks, then `host.Launcher.RunGhInWindowAsync(GhClient.RefreshArguments("delete_repo"))`. Page pattern: `ChangeAsync(title, (m, full) => ...)` on `ReposViewModel`, `FullName` = picked owner/name.
 - BUILD-09 gap: no switch to a project's saved account (nothing stores one yet).
 - Build page is `[u]`: project card, build card, Go/Cancel, step lines. Pipeline log/step callbacks are posted to the UI thread. Never run against real GitHub.
@@ -40,7 +41,7 @@ Read this after `AGENTS.md`. Open other files only when the task needs them. Rew
 - `rewrite/r.log` is an untracked build log. Leave it alone and do not commit it.
 
 ## Next
-1. REPO-04 (fork, sync fork, star/unstar, watch/stop watching); REPO-02 still lacks "Use for project".
+1. REPO-05 (description/website/topics, default branch, transfer ownership); REPO-02 still lacks "Use for project".
 
 ## API for MIG-01
 - Accounts: `host.Gh.ListAccountRows()` -> `.Login`, `.IsActive`
