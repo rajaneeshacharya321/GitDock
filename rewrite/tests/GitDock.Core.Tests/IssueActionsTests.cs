@@ -175,6 +175,40 @@ public class IssueActionsTests
         Assert.Single(gh.Calls);
     }
 
+    [Theory]
+    [InlineData(MergeMethod.Squash, false, "pr merge 6 -R me/app --squash")]
+    [InlineData(MergeMethod.Merge, true, "pr merge 6 -R me/app --merge --delete-branch")]
+    [InlineData(MergeMethod.Rebase, true, "pr merge 6 -R me/app --rebase --delete-branch")]
+    public void Merge_builds_the_command(MergeMethod method, bool delete, string expected)
+    {
+        var gh = new Fake();
+        var r = new IssueActions(gh).Merge("me/app", 6, method, delete);
+        Assert.True(r.Ok);
+        Assert.Equal("Pull request #6 merged.", r.Message);
+        Assert.Equal(expected, gh.Calls.Single());
+    }
+
+    [Fact]
+    public void Merge_gives_back_what_github_refused()
+    {
+        var r = new IssueActions(new Fake("", 1, "Pull request is not mergeable: approval needed")).Merge("me/app", 6, MergeMethod.Squash, false);
+        Assert.False(r.Ok);
+        Assert.Contains("approval needed", r.Message);
+        Assert.StartsWith("Could not merge #6", r.Message);
+    }
+
+    [Fact]
+    public void Merge_texts_match_the_methods_and_only_open_pull_requests_can_be_merged()
+    {
+        Assert.Equal(Enum.GetValues<MergeMethod>().Length, IssueActions.MergeMethodTexts.Count);
+        var open = new IssueRow(1, "A", "open", "x", "b");
+        Assert.True(IssueActions.CanMerge(IssueKind.PullRequest, open));
+        Assert.False(IssueActions.CanMerge(IssueKind.PullRequest, open with { State = "draft" }));
+        Assert.False(IssueActions.CanMerge(IssueKind.PullRequest, open with { State = "merged" }));
+        Assert.False(IssueActions.CanMerge(IssueKind.Issue, open));
+        Assert.False(IssueActions.CanMerge(IssueKind.PullRequest, null));
+    }
+
     [Fact]
     public void Close_and_Reopen_name_the_item()
     {

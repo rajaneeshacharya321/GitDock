@@ -9,6 +9,14 @@ public enum IssueKind
     PullRequest,
 }
 
+/// <summary>How a pull request is merged. The order matches the drop-down.</summary>
+public enum MergeMethod
+{
+    Squash,
+    Merge,
+    Rebase,
+}
+
 /// <summary>One line of the issue or pull request list. <paramref name="Detail"/> is the labels (issue) or the branch (pull request).</summary>
 public sealed record IssueRow(int Number, string Title, string State, string Author, string Detail)
 {
@@ -126,6 +134,39 @@ public sealed class IssueActions(IToolRunner gh, IToolRunner? git = null)
             [Word(kind), verb, number.ToString(System.Globalization.CultureInfo.InvariantCulture), "-R", repo]);
         return r.Succeeded ? new(true, $"#{number} {done}.", false) : Fail($"Could not {verb} #{number}: " + r.Text);
     }
+
+    /// <summary>Merges a pull request (ISS-03). GitHub still applies the safety rules of the branch (approvals, checks).</summary>
+    public RepoManageResult Merge(string repo, int number, MergeMethod method, bool deleteBranch)
+    {
+        var args = new List<string>
+        {
+            "pr", "merge", number.ToString(System.Globalization.CultureInfo.InvariantCulture), "-R", repo, MergeFlag(method),
+        };
+        if (deleteBranch) args.Add("--delete-branch");
+        var r = gh.Run(AppContext.BaseDirectory, args);
+        return r.Succeeded
+            ? new(true, $"Pull request #{number} merged.", false)
+            : Fail($"Could not merge #{number}: " + r.Text);
+    }
+
+    /// <summary>The <c>gh pr merge</c> option for a method.</summary>
+    public static string MergeFlag(MergeMethod method) => method switch
+    {
+        MergeMethod.Merge => "--merge",
+        MergeMethod.Rebase => "--rebase",
+        _ => "--squash",
+    };
+
+    /// <summary>The drop-down texts for the merge methods, in <see cref="MergeMethod"/> order.</summary>
+    public static readonly IReadOnlyList<string> MergeMethodTexts =
+    [
+        "Squash and merge (one tidy commit)",
+        "Merge commit (keep every commit)",
+        "Rebase and merge (straight line)",
+    ];
+
+    /// <summary>True for a row that can be merged now: a pull request that is open and not a draft.</summary>
+    public static bool CanMerge(IssueKind kind, IssueRow? row) => kind == IssueKind.PullRequest && row is { State: "open" };
 
     private static string Word(IssueKind kind) => kind == IssueKind.PullRequest ? "pr" : "issue";
 

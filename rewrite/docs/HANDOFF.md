@@ -3,7 +3,8 @@
 Read this after `AGENTS.md`. Open other files only when the task needs them. Rewrite the "State" and "Next" parts after every commit. Keep this file under 60 lines.
 
 ## State
-- Last code commit: ISS-02 (`new IssueActions(GhClient.CreateRunner(), host.Git)` adds `CreateIssue(repo, title, body)`, `CreatePullRequest(repo, folder, branch, title, body)`, `Comment(repo, kind, n, text)`, `Close`, `Reopen` -> `RepoManageResult`; bodies go through a temp `--body-file`; page cards "The picked item" and "New issue or pull request"). Core tests 865/865 on 2026-12-12.
+- Last code commit: ISS-03 (`IssueActions.Merge(repo, number, MergeMethod, deleteBranch)`, `MergeFlag`, `MergeMethodTexts`, `CanMerge(kind, row)`; merge card on the Issues page, confirm first). Core tests 870/870 on 2026-12-12.
+- ISS-02: `new IssueActions(GhClient.CreateRunner(), host.Git)` adds `CreateIssue(repo, title, body)`, `CreatePullRequest(repo, folder, branch, title, body)`, `Comment(repo, kind, n, text)`, `Close`, `Reopen` -> `RepoManageResult`; bodies go through a temp `--body-file`.
 - ISS-01: `new IssueActions(GhClient.CreateRunner())` -> `List(repo, IssueKind, state)` -> `IssueList(Ok, Message, Rows)` with `IssueRow(Number, Title, State, Author, Detail)`; statics `CleanState`, `Link(repo, kind, number?)`; page `Pages/Issues`. `dotnet test` does not build the app: run `dotnet build` too.
 - REL-01..03: `new ReleaseActions(GhClient.CreateRunner())` -> `List`, `Create(repo, ReleaseForm, files)`, `Details`, `Edit`, `Upload`, `Download(repo, tag, folder)`, `Delete`, `FindOldBuilds(repo, keep)` + `DeleteAll(repo, tags, step, ct)`; statics `NextTag`, `CheckTag`, `FreeFolder`, `Link`, `OldBuildTags`; page `Pages/Releases`; `host.Dialogs.PickFilesAsync`.
 - ACT-04: `WorkflowControl` (`List`, `Run(repo, id, ref, inputsText)`, `SetEnabled`, `Check`); inline "Start a workflow" card on the Actions page; `IShellHost.Branch`.
@@ -46,7 +47,7 @@ Read this after `AGENTS.md`. Open other files only when the task needs them. Rew
 - `rewrite/r.log` is an untracked build log. Leave it alone and do not commit it.
 
 ## Next
-1. ISS-03 (merge PR: squash / merge commit / rebase, delete branch option, danger level 2, respect club rules), then ISS-04.
+1. ISS-04 (labels, assign to me, approve, request changes, view diff, checkout PR, open). `GhClient` already has `ApprovePullRequest`, `RequestChanges`, `GetPullRequestDiff`; reuse or mirror them in `IssueActions`.
 
 ## API for MIG-01
 - Accounts: `host.Gh.ListAccountRows()` -> `.Login`, `.IsActive`

@@ -40,7 +40,15 @@ public sealed partial class IssuesViewModel : PageViewModel
     [NotifyCanExecuteChangedFor(nameof(CommentCommand))]
     [NotifyCanExecuteChangedFor(nameof(CloseCommand))]
     [NotifyCanExecuteChangedFor(nameof(ReopenCommand))]
+    [NotifyCanExecuteChangedFor(nameof(MergeCommand))]
     private IssueRow? _selected;
+
+    // Merge options
+    public IReadOnlyList<string> MergeMethods => IssueActions.MergeMethodTexts;
+
+    [ObservableProperty] private int _mergeIndex;
+
+    [ObservableProperty] private bool _deleteBranchAfter = true;
 
     // New issue / pull request form
     [ObservableProperty] private string _newTitle = "";
@@ -162,6 +170,26 @@ public sealed partial class IssuesViewModel : PageViewModel
         if (result is { Ok: true }) CommentText = "";
     }
 
+    private bool CanMergePicked() => CanPick() && IssueActions.CanMerge(_rowsKind, Selected);
+
+    [RelayCommand(CanExecute = nameof(CanMergePicked))]
+    private async Task MergeAsync()
+    {
+        if (_repo is not { } repo || Selected is not { } row || !IssueActions.CanMerge(_rowsKind, row)) return;
+        var method = (MergeMethod)Math.Clamp(MergeIndex, 0, IssueActions.MergeMethodTexts.Count - 1);
+        var delete = DeleteBranchAfter;
+        var ask = $"Merge #{row.Number} \"{row.Title}\" into the shared version?\n{IssueActions.MergeMethodTexts[(int)method]}"
+            + (delete ? "\nThe branch is deleted afterwards." : "");
+        if (!await _host.Dialogs.ConfirmAsync("Merge pull request", ask, "Merge")) return;
+        RepoManageResult? result = null;
+        await _host.RunJobAsync("Merge pull request", () =>
+        {
+            result = new IssueActions(GhClient.CreateRunner()).Merge(repo, row.Number, method, delete);
+            return result.Message;
+        });
+        if (result is { Ok: true }) await RefreshAsync();
+    }
+
     [RelayCommand(CanExecute = nameof(CanPick))]
     private Task CloseAsync() => ChangeAsync("Close", (a, repo, kind, n) => a.Close(repo, kind, n));
 
@@ -201,5 +229,6 @@ public sealed partial class IssuesViewModel : PageViewModel
         CommentCommand.NotifyCanExecuteChanged();
         CloseCommand.NotifyCanExecuteChanged();
         ReopenCommand.NotifyCanExecuteChanged();
+        MergeCommand.NotifyCanExecuteChanged();
     }
 }

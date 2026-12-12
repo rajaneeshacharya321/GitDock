@@ -54,6 +54,20 @@
 
       <Border Classes="card">
         <StackPanel Spacing="8">
+          <TextBlock Classes="cardTitle" Text="Merge the picked pull request" />
+          <TextBlock Classes="muted" TextWrapping="Wrap"
+                     Text="Adds the work to the shared version. GitHub still asks for the approvals the project rules need." />
+          <ComboBox ItemsSource="{Binding MergeMethods}" SelectedIndex="{Binding MergeIndex}" MinWidth="300"
+                    ToolTip.Tip="How the changes are joined to the shared version." />
+          <CheckBox Content="Delete the branch afterwards" IsChecked="{Binding DeleteBranchAfter}"
+                    ToolTip.Tip="Removes the finished branch from GitHub once it is merged." />
+          <Button Classes="primary" Content="Merge" Command="{Binding MergeCommand}"
+                  ToolTip.Tip="Asks you to confirm, then merges. Only open pull requests that are not drafts can be merged." />
+        </StackPanel>
+      </Border>
+
+      <Border Classes="card">
+        <StackPanel Spacing="8">
           <TextBlock Classes="cardTitle" Text="New issue or pull request" />
           <TextBlock Text="Title" />
           <TextBox Text="{Binding NewTitle}" MinWidth="360" ToolTip.Tip="A short summary." />
