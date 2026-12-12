@@ -88,6 +88,42 @@
           </StackPanel>
         </StackPanel>
       </Border>
+      <Border Classes="card">
+        <StackPanel Spacing="8">
+          <TextBlock Classes="cardTitle" Text="About, topics and default branch" />
+          <Button Content="Read from GitHub" Command="{Binding LoadSettingsCommand}" HorizontalAlignment="Left"
+                  ToolTip.Tip="Fills the boxes below with the current description, website and topics of the selected repository. Changes nothing." />
+          <TextBox Text="{Binding EditDescription}" PlaceholderText="Description" MaxWidth="560" HorizontalAlignment="Left"
+                   ToolTip.Tip="One line that says what the repository is for." />
+          <TextBox Text="{Binding EditWebsite}" PlaceholderText="Website" MaxWidth="560" HorizontalAlignment="Left"
+                   ToolTip.Tip="A link shown next to the description. Can stay empty." />
+          <TextBox Text="{Binding EditTopics}" PlaceholderText="Topics, separated by commas" MaxWidth="560" HorizontalAlignment="Left"
+                   ToolTip.Tip="Short labels that help people find the repository: lowercase letters, numbers and dashes, at most 20." />
+          <Button Content="Save about and topics" Command="{Binding SaveSettingsCommand}" HorizontalAlignment="Left"
+                  ToolTip.Tip="Writes the three boxes above to GitHub. Read them first so nothing is overwritten by mistake." />
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <TextBox Text="{Binding NewDefaultBranch}" PlaceholderText="Branch name, for example main" MinWidth="260"
+                     ToolTip.Tip="The branch must already exist on GitHub." />
+            <Button Content="Change default branch" Command="{Binding ChangeDefaultBranchCommand}"
+                    ToolTip.Tip="The default branch is what people see and clone first. Asks first." />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+      <Border Classes="card">
+        <StackPanel Spacing="8">
+          <TextBlock Classes="cardTitle" Text="Give the repository away" />
+          <TextBlock Classes="muted" TextWrapping="Wrap"
+                     Text="Transfer hands the selected repository to another user or organization. They have to accept it, and you may lose access afterwards. Type the repository's full name (owner/name) to unlock the button." />
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <TextBox Text="{Binding TransferOwner}" PlaceholderText="New owner" MinWidth="180"
+                     ToolTip.Tip="The GitHub user or organization that should receive the repository." />
+            <TextBox Text="{Binding TransferWord}" PlaceholderText="owner/name" MinWidth="220"
+                     ToolTip.Tip="Type the full name of the selected repository to unlock the Transfer button." />
+            <Button Classes="danger" Content="Transfer" Command="{Binding TransferCommand}"
+                    ToolTip.Tip="DANGEROUS: asks GitHub to give the selected repository to the new owner. Pick one, fill both boxes first." />
+          </StackPanel>
+        </StackPanel>
+      </Border>
     </StackPanel>
   </ScrollViewer>
 </UserControl>

@@ -86,7 +86,7 @@ Nothing is `[x]` yet, because nothing has been seen on screen by the user or run
 | REPO-02 | New repo, Clone (adds as project), Use for project, Open | [u] | P0 | ps:2409 | `RepoActions`; new and clone-and-open wired. Gap: "Use for project"; not seen on screen |
 | REPO-03 | Visibility (public warning), Delete (type full name, delete_repo scope), Rename, Archive/Unarchive | [u] | P0 | ps:2665, 2677, 3045, 3068 | `RepoManage`, card on `Pages/Repos`; not seen on screen, never run against real GitHub. Archive uses `gh api PATCH` like the PowerShell app |
 | REPO-04 | Fork (name or link), Sync fork, Star/Unstar, Watch/Stop watching | [u] | P0 | ps:3031, 3040, 3077, 3081 | `RepoSocial`, "Fork, star and watch" card; not seen on screen, never run against real GitHub |
-| REPO-05 | Description/website/topics, Change default branch, Transfer ownership | [ ] | P0 | ps:286 | |
+| REPO-05 | Description/website/topics, Change default branch, Transfer ownership | [u] | P0 | ps:3054, 3084, 3091 | `RepoSettings`, two cards on `Pages/Repos`; topics are sent from a temp JSON file; not seen on screen, never run against real GitHub |
 | REPO-06 | Copy clone link, Open on GitHub, Settings..., Backup (full mirror) to folder, right-click More menu | [ ] | P0 | ps:2418 | context menu |
 | ACT-01 | Runs table (#, workflow, title, branch, coloured result, started) | [ ] | P0 | ps:307, 1698 | |
 | ACT-02 | Refresh, Re-run, Cancel run, Delete run, Open | [ ] | P0 | ps:307 | |

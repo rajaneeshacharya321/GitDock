@@ -38,6 +38,10 @@ public sealed partial class ReposViewModel : PageViewModel
     [NotifyCanExecuteChangedFor(nameof(UnstarCommand))]
     [NotifyCanExecuteChangedFor(nameof(WatchCommand))]
     [NotifyCanExecuteChangedFor(nameof(StopWatchingCommand))]
+    [NotifyCanExecuteChangedFor(nameof(LoadSettingsCommand))]
+    [NotifyCanExecuteChangedFor(nameof(SaveSettingsCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ChangeDefaultBranchCommand))]
+    [NotifyCanExecuteChangedFor(nameof(TransferCommand))]
     private RepoRow? _selected;
 
     /// <summary>The new name typed for Rename.</summary>
@@ -54,6 +58,10 @@ public sealed partial class ReposViewModel : PageViewModel
     {
         DeleteWord = "";
         RenameTo = "";
+        TransferWord = "";
+        EditDescription = "";
+        EditWebsite = "";
+        EditTopics = "";
         OnPropertyChanged(nameof(VisibilityButtonText));
         OnPropertyChanged(nameof(ArchiveButtonText));
     }
@@ -300,6 +308,96 @@ public sealed partial class ReposViewModel : PageViewModel
     [RelayCommand(CanExecute = nameof(CanChange))]
     private Task StopWatchingAsync() => SocialAsync("Stop watching", (s, f) => s.SetWatch(f, false));
 
+    /// <summary>Reads description, website and topics of the selected repository into the boxes below.</summary>
+    [RelayCommand(CanExecute = nameof(CanChange))]
+    private async Task LoadSettingsAsync()
+    {
+        if (FullName is not { } full) return;
+        RepoDetails? details = null;
+        await _host.RunJobAsync("Read settings", () =>
+        {
+            var result = new RepoSettings(GhClient.CreateRunner()).Read(full);
+            details = result.Details;
+            return result.Message;
+        });
+        if (details == null) return;
+        EditDescription = details.Description;
+        EditWebsite = details.Website;
+        EditTopics = string.Join(", ", details.Topics);
+    }
+
+    [ObservableProperty] private string _editDescription = "";
+    [ObservableProperty] private string _editWebsite = "";
+    [ObservableProperty] private string _editTopics = "";
+
+    /// <summary>Saves description, website and topics (what the boxes hold now) to GitHub.</summary>
+    [RelayCommand(CanExecute = nameof(CanChange))]
+    private async Task SaveSettingsAsync()
+    {
+        if (FullName is not { } full) return;
+        var (d, w, t) = (EditDescription, EditWebsite, EditTopics);
+        RepoManageResult? result = null;
+        await _host.RunJobAsync("Save settings", () =>
+        {
+            result = new RepoSettings(GhClient.CreateRunner()).Save(full, d, w, t);
+            return result.Message;
+        });
+        if (result is { Ok: true }) await LoadAsync();
+    }
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(ChangeDefaultBranchCommand))]
+    private string _newDefaultBranch = "";
+
+    private bool CanChangeDefaultBranch() => CanChange() && NewDefaultBranch.Trim().Length > 0;
+
+    /// <summary>Makes another existing branch the default one (level 2: asks first).</summary>
+    [RelayCommand(CanExecute = nameof(CanChangeDefaultBranch))]
+    private async Task ChangeDefaultBranchAsync()
+    {
+        if (FullName is not { } full) return;
+        var branch = NewDefaultBranch.Trim();
+        if (!await _host.Dialogs.ConfirmAsync("Change default branch",
+                $"Make {branch} the default branch of {full}? New clones and requests will use it.", "Change"))
+            return;
+        RepoManageResult? result = null;
+        await _host.RunJobAsync("Change default branch", () =>
+        {
+            result = new RepoSettings(GhClient.CreateRunner()).SetDefaultBranch(full, branch);
+            return result.Message;
+        });
+        if (result is { Ok: true }) NewDefaultBranch = "";
+    }
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(TransferCommand))]
+    private string _transferOwner = "";
+
+    /// <summary>The full name typed to unlock Transfer (danger level 3).</summary>
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(TransferCommand))]
+    private string _transferWord = "";
+
+    private bool CanTransfer()
+        => CanChange() && TransferOwner.Trim().Length > 0 && FullName is { } full
+           && RepoManage.DeleteConfirmed(full, TransferWord);
+
+    /// <summary>Gives the repository to another user or organization (level 3: type the full name first).</summary>
+    [RelayCommand(CanExecute = nameof(CanTransfer))]
+    private async Task TransferAsync()
+    {
+        if (FullName is not { } full) return;
+        var (owner, typed) = (TransferOwner, TransferWord);
+        TransferWord = "";
+        RepoManageResult? result = null;
+        await _host.RunJobAsync("Transfer repository", () =>
+        {
+            result = new RepoSettings(GhClient.CreateRunner()).Transfer(full, owner, typed);
+            return result.Message;
+        });
+        if (result is { Ok: true }) TransferOwner = "";
+    }
+
     public override void OnSessionReset()
     {
         Owners = [];
@@ -307,6 +405,10 @@ public sealed partial class ReposViewModel : PageViewModel
         Rows = [];
         DeleteWord = "";
         RenameTo = "";
+        TransferWord = "";
+        TransferOwner = "";
+        NewDefaultBranch = "";
+        ForkText = "";
     }
 
     private void OnHostChanged(object? sender, PropertyChangedEventArgs e)
@@ -325,5 +427,9 @@ public sealed partial class ReposViewModel : PageViewModel
         UnstarCommand.NotifyCanExecuteChanged();
         WatchCommand.NotifyCanExecuteChanged();
         StopWatchingCommand.NotifyCanExecuteChanged();
+        LoadSettingsCommand.NotifyCanExecuteChanged();
+        SaveSettingsCommand.NotifyCanExecuteChanged();
+        ChangeDefaultBranchCommand.NotifyCanExecuteChanged();
+        TransferCommand.NotifyCanExecuteChanged();
     }
 }
