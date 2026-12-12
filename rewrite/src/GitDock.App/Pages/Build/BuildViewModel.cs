@@ -1,4 +1,6 @@
 using System.ComponentModel;
+using Avalonia.Media;
+using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -43,6 +45,8 @@ public sealed partial class BuildViewModel : PageViewModel
     [ObservableProperty] private string _appName = "";
     [ObservableProperty] private string _logo = "";
     [ObservableProperty] private bool _cropLogo;
+    [ObservableProperty] private Bitmap? _logoPreview;
+    [ObservableProperty] private string _branch = "";
     [ObservableProperty] private string _beforeCommand = "";
 
     [ObservableProperty] private bool _upload = true;
@@ -64,6 +68,27 @@ public sealed partial class BuildViewModel : PageViewModel
     public bool IsAndroid => TypeIndex == (int)BuildType.AndroidApk;
     public bool IsRunning => _host.CanCancel;
     public bool IsIdle => !_host.CanCancel;
+    public Stretch LogoStretch => CropLogo ? Stretch.UniformToFill : Stretch.Uniform;
+
+    partial void OnCropLogoChanged(bool value) => OnPropertyChanged(nameof(LogoStretch));
+
+    /// <summary>A label read for another path would mislead; it comes back with "Read project".</summary>
+    partial void OnSourceChanged(string value) => Branch = "";
+
+    partial void OnLogoChanged(string value)
+    {
+        LogoPreview = null;
+        var path = value.Trim();
+        if (!File.Exists(path)) return;
+        try
+        {
+            LogoPreview = new Bitmap(path);
+        }
+        catch (Exception ex)
+        {
+            _host.AddLog("Can't preview that picture (" + ex.Message + "). " + LogoIcons.UnreadableHint);
+        }
+    }
 
     private BuildType Type => (BuildType)TypeIndex;
 
@@ -105,6 +130,7 @@ public sealed partial class BuildViewModel : PageViewModel
         SourceInfo? info;
         try
         {
+            Branch = BuildSource.BranchLabel(_host.Git, Source);
             info = BuildSource.Inspect(Source, Repo, Type, Workflow, OriginUrl);
         }
         catch (Exception ex)
@@ -185,6 +211,7 @@ public sealed partial class BuildViewModel : PageViewModel
         if (result.Artifacts?.Apks is [var apk, ..]) LastApk = apk.Path;
         TypeIndex = (int)result.Type;
         Workflow = result.Workflow;
+        Branch = BuildSource.BranchLabel(_host.Git, Source);
         if (result.Open is { } open) Show(open);
     }
 

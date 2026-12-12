@@ -19,6 +19,21 @@ public sealed record SourceInfo(
 /// </summary>
 public static class BuildSource
 {
+    /// <summary>
+    /// The small label on the project card (ps:1090-1099): the branch of a project folder, "new repository"
+    /// for a folder without git, "branch: main" for a ZIP, and nothing when the source does not exist.
+    /// </summary>
+    public static string BranchLabel(GitRunner git, string? source)
+    {
+        var path = (source ?? "").Trim();
+        if (path.Length == 0) return "";
+        if (path.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)) return File.Exists(path) ? "branch: main" : "";
+        if (!Directory.Exists(path)) return "";
+        var dotGit = Path.Combine(path, ".git");
+        if (!Directory.Exists(dotGit) && !File.Exists(dotGit)) return "new repository";
+        return "branch: " + (new GitRepo(git, path).CurrentBranch() ?? "(none yet)");
+    }
+
     public static bool IsZipPath(string? source)
         => !string.IsNullOrWhiteSpace(source) && source.Trim().EndsWith(".zip", StringComparison.OrdinalIgnoreCase);
 

@@ -20,6 +20,9 @@
             <Button Content="Read project" Command="{Binding ReadSourceCommand}"
                     ToolTip.Tip="Fills in the repository and build type from the path above. Changes nothing." />
           </StackPanel>
+          <TextBlock Classes="muted" Text="{Binding Branch}"
+                     IsVisible="{Binding Branch, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                     ToolTip.Tip="The line of work your changes are saved on." />
           <TextBox Text="{Binding Repo}" PlaceholderText="Repository: my-project or owner/my-project"
                    ToolTip.Tip="The GitHub repository to use. It is created if it does not exist." />
           <CheckBox Content="Private if new" IsChecked="{Binding IsPrivate}"
@@ -62,6 +65,11 @@
             </Grid>
             <CheckBox Content="Crop logo to fill" IsChecked="{Binding CropLogo}"
                       ToolTip.Tip="Cuts the edges so the picture fills the whole icon." />
+            <Border Width="96" Height="96" ClipToBounds="True" HorizontalAlignment="Left"
+                    IsVisible="{Binding LogoPreview, Converter={x:Static ObjectConverters.IsNotNull}}"
+                    ToolTip.Tip="How the app icon will look.">
+              <Image Source="{Binding LogoPreview}" Stretch="{Binding LogoStretch}" />
+            </Border>
           </StackPanel>
           <TextBox Text="{Binding BeforeCommand}" PlaceholderText="Command to run first (optional)"
                    ToolTip.Tip="Runs inside the project before it is saved, for example npm run build." />

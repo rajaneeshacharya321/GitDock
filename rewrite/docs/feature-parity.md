@@ -47,10 +47,10 @@ Nothing is `[x]` yet, because nothing has been seen on screen by the user or run
 
 | ID | Feature | St | Pri | PS | Gap / upgrade |
 |---|---|---|---|---|---|
-| BUILD-01 | Project card: source folder or ZIP, repo (name or owner/name, validated), private-if-new, branch label, commit message (default "Update <date>") | [c] | P0 | ps:224, 1045 | detect Android project and workflows; repo from origin; name from folder/ZIP. `BuildSource.Inspect(source, typedRepo, type, workflow, remoteUrl)` -> `SourceInfo`; `WorkFolder`, `SafeName`. Gap: UI card; default message "Update <date>" and branch label still to do |
+| BUILD-01 | Project card: source folder or ZIP, repo (name or owner/name, validated), private-if-new, branch label, commit message (default "Update <date>") | [u] | P0 | ps:224, 1045 | detect Android project and workflows; repo from origin; name from folder/ZIP. `BuildSource.Inspect(source, typedRepo, type, workflow, remoteUrl)` -> `SourceInfo`; `WorkFolder`, `SafeName`, `BranchLabel`. Gap: not seen on screen |
 | BUILD-02 | Run command inside the project before commit | [u] | P0 | ps:1219 | `PreCommand(shell).Run(cmd, folder)`; Gap: not seen on screen |
 | BUILD-03 | Android app name | [u] | P0 | ps:1172 | `AndroidApp.FindMain/SetName`; also finds the version-catalog plugin form; Gap: not seen on screen |
-| BUILD-04 | Logo -> ic_launcher + round at every density, preview, crop-to-fill, adaptive-icon warning | [u] | P0 | ps:912-940 | `LogoIcons.Apply(folder, logo, crop)` -> `IconResult(Ok, Message, Written, Note)`; Gap: preview; not seen on screen |
+| BUILD-04 | Logo -> ic_launcher + round at every density, preview, crop-to-fill, adaptive-icon warning | [u] | P0 | ps:912-940 | `LogoIcons.Apply(folder, logo, crop)` -> `IconResult(Ok, Message, Written, Note)`; preview on the Build page. Gap: not seen on screen |
 | BUILD-05 | Create signing key (keytool debug key, reused) | [u] | P0 | ps:1172 | |
 | BUILD-06 | Build card: type (commit&push / Android APK / existing workflow), workflow file, Publish to Releases, Java, Gradle, task | [u] | P0 | ps:224, 1251 | Gap: not seen on screen |
 | BUILD-07 | Checkboxes: Commit & push, Build on GitHub, Pull first (rebase), Open folder when done, Starter files | [u] | P0 | ps:224 | Gap: not seen on screen |
