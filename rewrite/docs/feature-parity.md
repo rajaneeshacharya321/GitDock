@@ -19,7 +19,7 @@ Nothing is `[x]` yet, because nothing has been seen on screen by the user or run
 | APP-04 | Account chip (green/amber, click opens Accounts) | [ ] | P0 | ps:2021 | |
 | APP-05 | Tools line (Git, GitHub CLI, signed in as ...), rechecked on window focus | [ ] | P0 | ps:793-866 | also detect adb, keytool |
 | APP-06 | Five-step progress strip, busy bar, status line | [ ] | P0 | ps:679-688 | busy bar needed by every long job |
-| APP-07 | Timestamped log, Copy log, every line to `activity.log` (trim 1 MB -> 3000 lines) | [ ] | P0 | ps:664 | `ActivityLog` service with secret redaction |
+| APP-07 | Timestamped log, Copy log, every line to `activity.log` (trim 1 MB -> 3000 lines) | [u] | P0 | ps:664 | `ActivityLog` (Core) with token and URL-password redaction; wired into the shell log. Gap: not seen on screen |
 | APP-08 | One job at a time + Cancel | [ ] | P0 | ps:1637 | needs `CancellationToken` through `IToolRunner` |
 | APP-09 | Tooltip on every control, plain-language labels | [ ] | P0 | all | enforced by a UI test (every button has a tooltip) |
 | APP-10 | Each page fills itself on first open | [ ] | P0 | ps:1767 | page registry `OnShown` |
@@ -99,13 +99,13 @@ Nothing is `[x]` yet, because nothing has been seen on screen by the user or run
 | ISS-02 | New issue, New PR (from current branch, pushes first), Comment, Close, Reopen | [u] | P0 | ps:329 | `IssueActions.CreateIssue`, `CreatePullRequest` (pushes, base = GitHub default branch, refuses on it), `Comment`, `Close`, `Reopen`; two cards on the Issues page. Gap: not seen on screen; not run against GitHub |
 | ISS-03 | Merge PR (squash / merge commit / rebase, optionally delete branch) | [u] | P0 | ps:329 | `IssueActions.Merge(repo, n, MergeMethod, deleteBranch)`, `CanMerge`; merge card with a confirm dialog (level 2). Only open non-draft PRs; GitHub still applies the branch rules and its refusal is logged. Gap: not seen on screen; not run against GitHub |
 | ISS-04 | Labels, Assign to me, Approve, Request changes, View diff, Checkout PR, Open | [u] | P0 | ps:329, 3221-3263 | `IssueActions.AddLabels`, `AssignToMe`, `Approve`, `RequestChanges`, `Diff`, `Checkout`; on the Issues page, confirm before Approve and Check out. Gap: not seen on screen; not run against GitHub |
-| GIST-01 | Table (description, files, visibility, updated, id); Refresh, New (public/secret), Open, Clone, Description, Delete | [u] | P0 | ps:361, 2423 | `GistActions`, Gists page. Gap: not seen on screen; not run against GitHub |
+| GIST-01 | Table (description, files, visibility, updated, id); Refresh, New (public/secret), Open, Clone, Description, Delete | [u] | P0 | ps:361, 2423 | `GistActions`, Gists page. Seen on screen, list read from real GitHub (empty account). Gap: New, Clone, Description, Delete never run for real |
 | SET-01 | Secrets (write-only, hidden input), Variables | [u] | P0 | ps:368, 2441-2475 | `RepoConfig`, Repo settings page (`$` in a secret is escaped; the PowerShell app did not). Gap: not seen on screen; not run against GitHub |
 | SET-02 | Collaborators (invite with permission level) | [u] | P0 | ps:368 | `RepoConfig.Invite`/`Delete`. Gap: not seen on screen; not run against GitHub |
 | SET-03 | Website/Pages (enable from branch with / or /docs, open site) | [u] | P0 | ps:368 | `RepoConfig.EnableSite`. Gap: not seen on screen; not run against GitHub |
 | SET-04 | Branch protection (protect/unprotect selected branch) | [u] | P0 | ps:368 | Same rule body as the PowerShell app (no approval count), not `ClubRules.ProtectionBody`. Gap: not seen on screen; not run against GitHub |
 | SET-05 | Webhooks, Deploy keys | [u] | P0 | ps:368 | `RepoConfig.AddWebhook`/`AddDeployKey` (a private key is refused). Gap: not seen on screen; not run against GitHub |
-| EXP-01 | Search: Repositories / Code / Notifications (GitHub syntax, Enter runs) | [u] | P0 | ps:379, 2475 | `ExploreActions`, Explore page. Gap: not seen on screen; not run against GitHub |
+| EXP-01 | Search: Repositories / Code / Notifications (GitHub syntax, Enter runs) | [u] | P0 | ps:379, 2475 | `ExploreActions`, Explore page. Repository search and Enter seen working on real GitHub. Gap: Code and Notifications not run for real |
 | EXP-02 | Open, Fork, Star, Clone, Watch, Mark all read | [u] | P0 | ps:379 | Mark all read asks first. Gap: not seen on screen; not run against GitHub |
 
 ## INBOX / PIPE / CLUB - team pages (Phase 1)
@@ -133,7 +133,7 @@ Nothing is `[x]` yet, because nothing has been seen on screen by the user or run
 
 | ID | Feature | St | Pri | PS | Gap / upgrade |
 |---|---|---|---|---|---|
-| LOG-01 | Activity page: newest 500 lines, Refresh, Open folder, Copy | [ ] | P0 | ps:575, 4367 | falls out of APP-07 |
+| LOG-01 | Activity page: newest 500 lines, Refresh, Open folder, Copy | [x] | P0 | ps:575, 4367 | `ActivityLog` + Activity page; seen on screen (shows the PowerShell app's earlier lines too) |
 | BAK-01 | Back up this project / all projects (mirror), table (repo, last backup, size, folder), Open folder | [ ] | P0 | ps:589, 4381-4466 | |
 | BAK-02 | Automatic schedule (1/6/12/24 h) while open | [ ] | P0 | ps:4445 | |
 | BAK-03 | Backup that also runs when the app is closed (OS scheduled task / tray) | [ ] | P2 | README | |

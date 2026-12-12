@@ -320,6 +320,8 @@ public sealed class ShellViewModel : ObservableBase, IShellHost
         finally
         {
             IsBusy = false;
+            // Without a project Refresh leaves the status alone, so the job's name would stay there.
+            if (_repo == null) Status = "Pick a repository folder.";
             Refresh();
         }
         return ok;

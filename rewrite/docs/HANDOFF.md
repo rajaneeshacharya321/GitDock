@@ -47,7 +47,7 @@ Read this after `AGENTS.md`. Open other files only when the task needs them. Rew
 - `rewrite/r.log` is an untracked build log. Leave it alone and do not commit it.
 
 ## Next
-1. LOG-01/APP-07 (activity log file + Activity page; ps:575, 664, 4367), then BAK-01/02, APP-01/02.
+1. BAK-01/02 (backups page; ps:589, 4381-4466), then APP-01/02 (ProjectStore).
 - Small gap to close: Repositories "Settings..." still opens GitHub; it could open the `settings` page with the picked repository.
 
 ## API for MIG-01
