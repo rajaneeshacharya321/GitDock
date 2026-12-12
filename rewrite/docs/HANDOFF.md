@@ -3,7 +3,9 @@
 Read this after `AGENTS.md`. Open other files only when the task needs them. Rewrite the "State" and "Next" parts after every commit. Keep this file under 60 lines.
 
 ## State
-- Last code commit: BUILD-08 host part (cancellable jobs, file picker). Core tests 724/724 on 2026-12-11 (host change touched App only; App builds, 0 warnings).
+- Last code commit: `BuildPipeline` (Core). Core tests 739/739 on 2026-12-12.
+- BuildPipeline: `BuildPipeline.Check(plan)` -> first problem text or null. `new BuildPipeline(git, gh, PreCommand.CreateShell(), buildRuns, buildArtifacts, workRoot).Run(plan, confirmSecrets, new BuildReport(log, step, state), ct)` -> `BuildPipelineResult(Ok, Message, Repo, Type, Workflow, Folder, Artifacts, Open, FailedStep)`.
+  Cancel and a declined secrets question throw `OperationCanceledException` (use inside `host.RunCancellableJobAsync`). After a run copy `Repo`, `Type`, `Workflow` back into the form (they may change). `Open` is a folder, an APK or an https address: hand it to the launcher. The host does the BUILD-09 checks (tools, sign-in, workflow scope, `gh auth setup-git`, project account) BEFORE `Run`. `plan.Login`/`UserId` come from the signed-in account.
 - Host API for the Build page: `host.RunCancellableJobAsync(title, ct => message)` (check `ct` between steps, throw `OperationCanceledException`), `host.CanCancel`, `host.CancelJob()`, `host.Dialogs.PickFileAsync(title, "zip")`, `PickFolderAsync`.
 - BUILD-01 Core is `[c]`: `BuildSource.Inspect(source, typedRepo, currentType, currentWorkflow, remoteUrl?)` -> `SourceInfo(IsZip, IsAndroid, Repo, Workflows, Type, Workflow)` or null
   (fill the form from it when the source box changes; pass `path => repo origin url` for a folder). `BuildSource.WorkFolder(source, repo, workRoot)` is the folder the work happens in. `SafeName`, `RepoFromRemoteUrl`.
@@ -33,7 +35,7 @@ Read this after `AGENTS.md`. Open other files only when the task needs them. Rew
 - `rewrite/r.log` is an untracked build log. Leave it alone and do not commit it.
 
 ## Next
-1. Phase 3 (Commit & Build, `BUILD-*`). All Core pieces are done (BUILD-02..05, 10..19) and the host can cancel and pick files. Next: a Core class `BuildPipeline` that runs the steps in order with a `CancellationToken` and a log callback (tested with fakes), then the page (BUILD-01, 06..08), then BUILD-09 checks.
+1. Phase 3 (Commit & Build, `BUILD-*`). `BuildPipeline` is done. Next: the Build page (`Pages/Build/BuildViewModel` + view: BUILD-01 project card using `BuildSource.Inspect`, BUILD-06 build card, BUILD-07 checkboxes, BUILD-08 Go/Cancel via `RunCancellableJobAsync`, step bar), registered in `ShellViewModel` (section WORK, needsProject false, needsSignIn true). Then BUILD-09 checks, then the signing-key and Install-APK buttons (BUILD-05, 19).
 
 ## API for MIG-01
 - Accounts: `host.Gh.ListAccountRows()` -> `.Login`, `.IsActive`
