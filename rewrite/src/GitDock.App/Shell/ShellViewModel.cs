@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.Input;
 using GitDock.App.Pages.Accounts;
 using GitDock.App.Pages.Activity;
+using GitDock.App.Pages.Backups;
 using GitDock.App.Pages.Build;
 using GitDock.App.Pages.Club;
 using GitDock.App.Pages.Explore;
@@ -45,6 +46,7 @@ public sealed class ShellViewModel : ObservableBase, IShellHost
             .Register(new PageDefinition("people", "People", "TEAM", true, true, () => new PeopleViewModel(this)))
             .Register(new PageDefinition("accounts", "Accounts", "ACCOUNTS", false, false, () => new AccountsViewModel(this)))
             .Register(new PageDefinition("activity", "Activity", "MORE", false, false, () => new ActivityViewModel(this, _activity)))
+            .Register(new PageDefinition("backups", "Backups", "MORE", false, false, () => new BackupsViewModel(this)))
             .Register(new PageDefinition("migrate", "Migrate", "ACCOUNTS", false, true, () => new MigrateViewModel(this)));
         NavSections = Pages.Sections
             .Select(g => new NavSection(g.Key, g.Select(d => new NavItem(d)).ToList()))

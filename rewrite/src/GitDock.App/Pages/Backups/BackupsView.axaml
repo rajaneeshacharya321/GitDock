@@ -1,0 +1,50 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:GitDock.App.Pages.Backups"
+             xmlns:core="using:GitDock.Core"
+             x:Class="GitDock.App.Pages.Backups.BackupsView"
+             x:DataType="vm:BackupsViewModel">
+  <ScrollViewer>
+    <StackPanel Spacing="4" MaxWidth="760" HorizontalAlignment="Left">
+      <TextBlock Classes="pageTitle" Text="Backups" Margin="0,0,0,12" />
+      <Border Classes="card">
+        <StackPanel Spacing="8">
+          <TextBlock Classes="muted" TextWrapping="Wrap"
+                     Text="A backup is a full copy of a GitHub project on this computer: every branch, tag and the whole history. It only reads from GitHub." />
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Classes="primary" Content="Back up this project now" Command="{Binding BackThisUpCommand}"
+                    ToolTip.Tip="Copies the project that is open (its GitHub repository). The first time it downloads everything; later it only fetches what is new." />
+            <Button Content="Back up all projects" Command="{Binding BackAllUpCommand}"
+                    ToolTip.Tip="Copies the GitHub repository of every project in your list, one after the other. You can cancel while it runs." />
+            <Button Content="Refresh" Command="{Binding RefreshCommand}"
+                    ToolTip.Tip="Reads the backup folder again. Changes nothing." />
+            <Button Content="Open folder" Command="{Binding OpenFolderCommand}"
+                    ToolTip.Tip="Shows the folder that holds the backups." />
+          </StackPanel>
+          <TextBlock Classes="muted" Text="{Binding Summary}" TextWrapping="Wrap" />
+          <ListBox ItemsSource="{Binding Rows}" SelectedItem="{Binding Selected}" MaxHeight="320"
+                   ToolTip.Tip="Your backups: project, last backup, size.">
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="core:BackupRow">
+                <TextBlock Text="{Binding Line}" ToolTip.Tip="{Binding Path}" />
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+          <Button Content="Open the picked backup" Command="{Binding OpenBackupCommand}"
+                  ToolTip.Tip="Shows the folder of the picked backup." />
+        </StackPanel>
+      </Border>
+
+      <Border Classes="card">
+        <StackPanel Spacing="8">
+          <TextBlock Classes="cardTitle" Text="Automatic backups" />
+          <CheckBox Content="Back up all projects automatically" IsChecked="{Binding AutoOn}"
+                    ToolTip.Tip="While GitDock is open and you are signed in, all projects are backed up on the schedule below." />
+          <ComboBox ItemsSource="{Binding HoursTexts}" SelectedIndex="{Binding HoursIndex}" MinWidth="200"
+                    ToolTip.Tip="How often the automatic backup runs." />
+          <TextBlock Classes="muted" Text="{Binding NextText}" TextWrapping="Wrap" />
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

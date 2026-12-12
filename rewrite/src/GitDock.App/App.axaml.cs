@@ -8,6 +8,8 @@ namespace GitDock.App;
 
 public class App : Application
 {
+    private GitDock.App.Services.BackupTimer? _backupTimer;
+
     public override void Initialize() => AvaloniaXamlLoader.Load(this);
 
     public override void OnFrameworkInitializationCompleted()
@@ -20,6 +22,8 @@ public class App : Application
             vm.Dialogs = window.Dialogs;
             window.DataContext = vm;
             desktop.MainWindow = window;
+            _backupTimer = new GitDock.App.Services.BackupTimer(vm);
+            _backupTimer.Start();
         }
         base.OnFrameworkInitializationCompleted();
     }

@@ -119,6 +119,27 @@ public sealed class RepoBackups(IToolRunner git, string root, Func<string, strin
         return new(done, failed, lines);
     }
 
+    /// <summary>
+    /// The GitHub repository of each project (ps:4472): what its work folder's origin points at, otherwise the repository
+    /// saved in the project. Projects without either are left out; each repository appears once.
+    /// </summary>
+    public static IReadOnlyList<string> ProjectRepos(IEnumerable<ProjectSettings> projects, GitRunner git, string workRoot)
+    {
+        var found = new List<string?>();
+        foreach (var p in projects)
+        {
+            string? full = null;
+            var folder = BuildSource.WorkFolder(p.Source, p.Repo, workRoot);
+            if (Directory.Exists(folder))
+            {
+                var repo = new GitRepo(git, folder);
+                if (repo.IsRepository()) full = BuildSource.RepoFromRemoteUrl(repo.OriginUrl());
+            }
+            found.Add(full ?? p.Repo);
+        }
+        return DistinctRepos(found);
+    }
+
     /// <summary>The valid repository names once each (upper and lower case count as the same), in the given order.</summary>
     public static IReadOnlyList<string> DistinctRepos(IEnumerable<string?> repos)
     {

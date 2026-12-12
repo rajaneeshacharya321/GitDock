@@ -111,6 +111,25 @@ public sealed class RepoBackupsTests : IDisposable
     }
 
     [Fact]
+    public void ProjectRepos_uses_origin_then_the_saved_repo_once_each()
+    {
+        using var t = new TempRepo();
+        t.Commit("a.txt", "one");
+        t.Git("remote", "add", "origin", "https://github.com/me/app.git");
+        var projects = new[]
+        {
+            new ProjectSettings { Name = "a", Source = t.Path, Repo = "stale/name" },
+            new ProjectSettings { Name = "b", Source = t.Path },
+            new ProjectSettings { Name = "c", Source = Path.Combine(_root, "missing"), Repo = "me/other" },
+            new ProjectSettings { Name = "d", Source = Path.Combine(_root, "none") },
+        };
+
+        var repos = RepoBackups.ProjectRepos(projects, t.Runner, _root);
+
+        Assert.Equal(["me/app", "me/other"], repos);
+    }
+
+    [Fact]
     public void List_of_a_missing_folder_is_empty()
         => Assert.Empty(new RepoBackups(new GitRunner(), _root).List());
 

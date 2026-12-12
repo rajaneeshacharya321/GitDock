@@ -3,8 +3,8 @@
 Read this after `AGENTS.md`. Open other files only when the task needs them. Rewrite the "State" and "Next" parts after every commit. Keep this file under 60 lines.
 
 ## State
-- BAK-01/02 are `[c]`: `new RepoBackups(MigrationCodeStep.CreateGitRunnerAs(token), RepoBackups.DefaultRoot())` -> `Backup(full)` -> `BackupResult(Ok, Message, Folder)`, `BackupAll(repos, log, ct)` -> `BackupAllResult(Done, Failed, Lines, Summary)`, `List()` -> `BackupRow(Repo, When, Megabytes, Folder, Path, Line)`; `RepoBackups.CheckFull`, `DistinctRepos`. `BackupSchedule.Default()` -> `Load()`/`Save`/`MarkRun(when)`, statics `IsDue(settings, now)`, `NextText`, `HoursChoices`. Repo of a project: `BuildSource.RepoFromRemoteUrl(origin)` of `BuildSource.WorkFolder(source, repo, workRoot)`.
-- Last code commit: APP-01/02/03 (`ProjectStore` -> `Projects`, `Current`, `Add(source)`, `Select`, `Remove`, `Save`; `ProjectSettings` has the PowerShell JSON names). Core tests 921/921 on 2026-12-12.
+- BAK-01/02 are `[u]` (page `Pages/Backups`, `Services/BackupRunner` + `BackupTimer`, started in `App.axaml.cs`; the timer only runs once the sign-in was checked, like ps). Core: `new RepoBackups(MigrationCodeStep.CreateGitRunnerAs(token), RepoBackups.DefaultRoot())` -> `Backup(full)` -> `BackupResult(Ok, Message, Folder)`, `BackupAll(repos, log, ct)` -> `BackupAllResult(Done, Failed, Lines, Summary)`, `List()` -> `BackupRow(Repo, When, Megabytes, Folder, Path, Line)`; `RepoBackups.CheckFull`, `DistinctRepos`, `ProjectRepos(projects, git, workRoot)`. `BackupSchedule.Default()` -> `Load()`/`Save`/`MarkRun(when)`, statics `IsDue(settings, now)`, `NextText`, `HoursChoices`. Repo of a project: `BuildSource.RepoFromRemoteUrl(origin)` of `BuildSource.WorkFolder(source, repo, workRoot)`.
+- Last code commit: BAK-01/02 UI. Core tests 946/946 on 2026-12-12. Before that: APP-01/03 (`ProjectStore` -> `Projects`, `Current`, `Add(source)`, `Select`, `Remove`, `Save`; `ProjectSettings` has the PowerShell JSON names).
 - Projects: `host.CurrentProject`, `host.Projects` (all, for the backup page), `host.SaveProjects()`. A page with per-project form text overrides `PageViewModel.OnSaving()` (copy the form into `host.CurrentProject`) and reloads on host `CurrentProject` change (see `BuildViewModel.LoadProject`). `ShellViewModel.AddProject(path)`.
 - ISS-03: `IssueActions.Merge(repo, number, MergeMethod, deleteBranch)`, `MergeFlag`, `MergeMethodTexts`, `CanMerge(kind, row)`; merge card on the Issues page, confirm first.
 - ISS-02: `new IssueActions(GhClient.CreateRunner(), host.Git)` adds `CreateIssue(repo, title, body)`, `CreatePullRequest(repo, folder, branch, title, body)`, `Comment(repo, kind, n, text)`, `Close`, `Reopen` -> `RepoManageResult`; bodies go through a temp `--body-file`.
@@ -50,8 +50,8 @@ Read this after `AGENTS.md`. Open other files only when the task needs them. Rew
 - `rewrite/r.log` is an untracked build log. Leave it alone and do not commit it.
 
 ## Next
-1. BAK-01/02 (backups page; ps:589, 4381-4466; uses `host.Projects`).
-- Small gap to close: Repositories "Settings..." still opens GitHub; it could open the `settings` page with the picked repository.
+1. Small P0 gaps on finished pages: PIPE-04 (Open on GitHub + Refresh), INBOX-04 (Open on GitHub), CLUB-01 (organization box, Open on GitHub), FLOW-04 (Back to the shared version), CLUB-05 (invite by email), Repositories "Settings..." opening the `settings` page with the picked repository.
+2. Then Phase 6 (work files + LAN): write the spec page first (`rewrite/docs/lan.md`), then FLOW-07/08, INBOX-05, LAN-01..04.
 
 ## API for MIG-01
 - Accounts: `host.Gh.ListAccountRows()` -> `.Login`, `.IsActive`

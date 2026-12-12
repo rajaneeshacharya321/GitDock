@@ -17,6 +17,7 @@
     xmlns:settings="using:GitDock.App.Pages.Settings"
     xmlns:explore="using:GitDock.App.Pages.Explore"
     xmlns:activity="using:GitDock.App.Pages.Activity"
+    xmlns:backups="using:GitDock.App.Pages.Backups"
              x:Class="GitDock.App.App"
              RequestedThemeVariant="Dark">
   <Application.DataTemplates>
@@ -70,6 +71,9 @@
     </DataTemplate>
     <DataTemplate DataType="activity:ActivityViewModel">
       <activity:ActivityView />
+    </DataTemplate>
+    <DataTemplate DataType="backups:BackupsViewModel">
+      <backups:BackupsView />
     </DataTemplate>
   </Application.DataTemplates>
   <Application.Resources>
