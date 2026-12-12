@@ -38,6 +38,8 @@ public sealed record IssueRow(int Number, string Title, string State, string Aut
 
 public sealed record IssueList(bool Ok, string Message, IReadOnlyList<IssueRow> Rows);
 
+public sealed record IssueDiff(bool Ok, string Message, string Text);
+
 /// <summary>
 /// Issues and pull requests of a repository: the list (ISS-01; ps:329, 1724). Tests use a fake
 /// <see cref="IToolRunner"/>.
@@ -167,6 +169,72 @@ public sealed class IssueActions(IToolRunner gh, IToolRunner? git = null)
 
     /// <summary>True for a row that can be merged now: a pull request that is open and not a draft.</summary>
     public static bool CanMerge(IssueKind kind, IssueRow? row) => kind == IssueKind.PullRequest && row is { State: "open" };
+
+    /// <summary>The label names in a comma separated text: trimmed, empty ones and repeats left out.</summary>
+    public static IReadOnlyList<string> ParseLabels(string? text)
+        => (text ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+
+    /// <summary>Adds labels to an issue or pull request (ISS-04). The labels must already exist on GitHub.</summary>
+    public RepoManageResult AddLabels(string repo, IssueKind kind, int number, string text)
+    {
+        var labels = ParseLabels(text);
+        if (labels.Count == 0) return Fail("Type one or more labels first, separated by commas.");
+        var r = gh.Run(AppContext.BaseDirectory,
+            [Word(kind), "edit", Number(number), "-R", repo, "--add-label", string.Join(',', labels)]);
+        return r.Succeeded
+            ? new(true, $"Added to #{number}: {string.Join(", ", labels)}.", false)
+            : Fail($"Could not add labels to #{number}: " + r.Text);
+    }
+
+    /// <summary>Puts the signed-in account on an issue or pull request.</summary>
+    public RepoManageResult AssignToMe(string repo, IssueKind kind, int number)
+    {
+        var r = gh.Run(AppContext.BaseDirectory, [Word(kind), "edit", Number(number), "-R", repo, "--add-assignee", "@me"]);
+        return r.Succeeded ? new(true, $"Assigned #{number} to you.", false) : Fail($"Could not assign #{number}: " + r.Text);
+    }
+
+    /// <summary>Approves a pull request. GitHub does not let people approve their own.</summary>
+    public RepoManageResult Approve(string repo, int number)
+    {
+        var r = gh.Run(AppContext.BaseDirectory, ["pr", "review", Number(number), "-R", repo, "--approve"]);
+        return r.Succeeded ? new(true, $"Approved #{number}.", false) : Fail($"Could not approve #{number}: " + r.Text);
+    }
+
+    /// <summary>Asks for changes on a pull request; the note cannot be empty.</summary>
+    public RepoManageResult RequestChanges(string repo, int number, string note)
+    {
+        if (note.Trim().Length == 0) return Fail("Write what should be changed first.");
+        var r = WithBody(note, file => gh.Run(AppContext.BaseDirectory,
+            ["pr", "review", Number(number), "-R", repo, "--request-changes", "--body-file", file]));
+        return r.Succeeded ? new(true, $"Asked for changes on #{number}.", false) : Fail($"Could not ask for changes on #{number}: " + r.Text);
+    }
+
+    /// <summary>The longest diff that is shown, in lines.</summary>
+    public const int MaxDiffLines = 5000;
+
+    /// <summary>The changes of a pull request as text without colours, cut after <see cref="MaxDiffLines"/> lines.</summary>
+    public IssueDiff Diff(string repo, int number)
+    {
+        var r = gh.Run(AppContext.BaseDirectory, ["pr", "diff", Number(number), "-R", repo, "--color", "never"]);
+        if (!r.Succeeded) return new(false, $"Could not read the changes of #{number}: " + r.Text, "");
+        if (r.Output.Trim().Length == 0) return new(true, $"#{number} has no changes to show.", "");
+        var lines = r.Output.Replace("\r\n", "\n").Split('\n');
+        var text = string.Join('\n', lines.Take(MaxDiffLines));
+        if (lines.Length > MaxDiffLines) text += "\n... cut here. Open the pull request on GitHub to see the rest.";
+        return new(true, $"Read the changes of #{number}.", text);
+    }
+
+    /// <summary>Puts the changes of a pull request into the project folder (<c>gh pr checkout</c>).</summary>
+    public RepoManageResult Checkout(string repo, int number, string folder)
+    {
+        var r = gh.Run(folder, ["pr", "checkout", Number(number), "-R", repo], TimeSpan.FromMinutes(10));
+        return r.Succeeded
+            ? new(true, $"Your project folder now has the changes of #{number}.", false)
+            : Fail($"Could not check out #{number}: " + r.Text);
+    }
+
+    private static string Number(int number) => number.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
     private static string Word(IssueKind kind) => kind == IssueKind.PullRequest ? "pr" : "issue";
 

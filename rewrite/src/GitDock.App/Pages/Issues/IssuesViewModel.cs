@@ -41,6 +41,12 @@ public sealed partial class IssuesViewModel : PageViewModel
     [NotifyCanExecuteChangedFor(nameof(CloseCommand))]
     [NotifyCanExecuteChangedFor(nameof(ReopenCommand))]
     [NotifyCanExecuteChangedFor(nameof(MergeCommand))]
+    [NotifyCanExecuteChangedFor(nameof(AddLabelsCommand))]
+    [NotifyCanExecuteChangedFor(nameof(AssignToMeCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ApproveCommand))]
+    [NotifyCanExecuteChangedFor(nameof(RequestChangesCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ViewDiffCommand))]
+    [NotifyCanExecuteChangedFor(nameof(CheckoutCommand))]
     private IssueRow? _selected;
 
     // Merge options
@@ -56,6 +62,9 @@ public sealed partial class IssuesViewModel : PageViewModel
 
     // Comment box for the picked item
     [ObservableProperty] private string _commentText = "";
+
+    // Labels to add to the picked item
+    [ObservableProperty] private string _labelText = "";
 
     /// <summary>True while the page changes the kind itself, so the change does not start a second read.</summary>
     private bool _quiet;
@@ -194,11 +203,68 @@ public sealed partial class IssuesViewModel : PageViewModel
     private Task CloseAsync() => ChangeAsync("Close", (a, repo, kind, n) => a.Close(repo, kind, n));
 
     [RelayCommand(CanExecute = nameof(CanPick))]
+    private async Task AddLabelsAsync()
+    {
+        var text = LabelText;
+        if (await ActAsync("Add labels", (a, repo, kind, n) => a.AddLabels(repo, kind, n, text)) is not { Ok: true }) return;
+        LabelText = "";
+        await RefreshAsync();
+    }
+
+    [RelayCommand(CanExecute = nameof(CanPick))]
+    private Task AssignToMeAsync() => ActAsync("Assign to me", (a, repo, kind, n) => a.AssignToMe(repo, kind, n));
+
+    private bool CanReview() => CanPick() && _rowsKind == IssueKind.PullRequest;
+
+    [RelayCommand(CanExecute = nameof(CanReview))]
+    private async Task ApproveAsync()
+    {
+        if (Selected is not { } row) return;
+        if (!await _host.Dialogs.ConfirmAsync("Approve pull request", $"Say that #{row.Number} \"{row.Title}\" is good to join the shared version?", "Approve")) return;
+        await ActAsync("Approve", (a, repo, _, n) => a.Approve(repo, n));
+    }
+
+    [RelayCommand(CanExecute = nameof(CanReview))]
+    private async Task RequestChangesAsync()
+    {
+        var note = CommentText;
+        if (await ActAsync("Request changes", (a, repo, _, n) => a.RequestChanges(repo, n, note)) is { Ok: true }) CommentText = "";
+    }
+
+    [RelayCommand(CanExecute = nameof(CanReview))]
+    private async Task ViewDiffAsync()
+    {
+        if (_repo is not { } repo || Selected is not { } row) return;
+        IssueDiff? diff = null;
+        await _host.RunJobAsync("Read the changes", () =>
+        {
+            diff = new IssueActions(GhClient.CreateRunner()).Diff(repo, row.Number);
+            return diff.Message;
+        });
+        if (diff is { Ok: true } && diff.Text.Length > 0) _host.Dialogs.ShowText($"Changes in #{row.Number}", diff.Text);
+    }
+
+    [RelayCommand(CanExecute = nameof(CanReview))]
+    private async Task CheckoutAsync()
+    {
+        if (_repo is not { } repo || Selected is not { } row) return;
+        if (!await _host.Dialogs.ConfirmAsync("Check out pull request", $"Switch your project folder to the changes of #{row.Number}?", "Switch")) return;
+        await _host.RunProjectJobAsync("Check out pull request", project =>
+            new IssueActions(GhClient.CreateRunner()).Checkout(repo, row.Number, project.Directory).Message);
+    }
+
+    [RelayCommand(CanExecute = nameof(CanPick))]
     private Task ReopenAsync() => ChangeAsync("Reopen", (a, repo, kind, n) => a.Reopen(repo, kind, n));
 
     private async Task ChangeAsync(string title, Func<IssueActions, string, IssueKind, int, RepoManageResult> change)
     {
-        if (_repo is not { } repo || Selected is not { } row) return;
+        if (await ActAsync(title, change) is { Ok: true }) await RefreshAsync();
+    }
+
+    /// <summary>Runs one action on the picked item. Null when nothing is picked.</summary>
+    private async Task<RepoManageResult?> ActAsync(string title, Func<IssueActions, string, IssueKind, int, RepoManageResult> change)
+    {
+        if (_repo is not { } repo || Selected is not { } row) return null;
         var kind = _rowsKind;
         RepoManageResult? result = null;
         await _host.RunJobAsync(title, () =>
@@ -206,7 +272,7 @@ public sealed partial class IssuesViewModel : PageViewModel
             result = change(new IssueActions(GhClient.CreateRunner()), repo, kind, row.Number);
             return result.Message;
         });
-        if (result is { Ok: true }) await RefreshAsync();
+        return result;
     }
 
     public override void OnSessionReset()
@@ -230,5 +296,11 @@ public sealed partial class IssuesViewModel : PageViewModel
         CloseCommand.NotifyCanExecuteChanged();
         ReopenCommand.NotifyCanExecuteChanged();
         MergeCommand.NotifyCanExecuteChanged();
+        AddLabelsCommand.NotifyCanExecuteChanged();
+        AssignToMeCommand.NotifyCanExecuteChanged();
+        ApproveCommand.NotifyCanExecuteChanged();
+        RequestChangesCommand.NotifyCanExecuteChanged();
+        ViewDiffCommand.NotifyCanExecuteChanged();
+        CheckoutCommand.NotifyCanExecuteChanged();
     }
 }

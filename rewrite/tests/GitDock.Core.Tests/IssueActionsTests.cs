@@ -210,6 +210,63 @@ public class IssueActionsTests
     }
 
     [Fact]
+    public void AddLabels_cleans_the_list_and_AssignToMe_names_me()
+    {
+        var gh = new Fake();
+        var actions = new IssueActions(gh);
+        Assert.Equal("Added to #4: bug, help wanted.", actions.AddLabels("me/app", IssueKind.Issue, 4, " bug, ,help wanted,BUG ").Message);
+        Assert.True(actions.AssignToMe("me/app", IssueKind.PullRequest, 5).Ok);
+        Assert.Equal(new[] { "issue edit 4 -R me/app --add-label bug,help wanted", "pr edit 5 -R me/app --add-assignee @me" }, gh.Calls);
+        Assert.False(actions.AddLabels("me/app", IssueKind.Issue, 4, " , ").Ok);
+        Assert.Equal(2, gh.Calls.Count);
+    }
+
+    [Fact]
+    public void Approve_and_RequestChanges_send_reviews()
+    {
+        var gh = new Fake();
+        var actions = new IssueActions(gh);
+        Assert.Equal("Approved #7.", actions.Approve("me/app", 7).Message);
+        Assert.True(actions.RequestChanges("me/app", 7, "Add a test").Ok);
+        Assert.Equal("pr review 7 -R me/app --approve", gh.Calls[0]);
+        Assert.StartsWith("pr review 7 -R me/app --request-changes --body-file ", gh.Calls[1]);
+        Assert.Equal("Add a test", gh.BodiesSeen.Single());
+        Assert.False(actions.RequestChanges("me/app", 7, "  ").Ok);
+        Assert.Equal(2, gh.Calls.Count);
+        var own = new IssueActions(new Fake("", 1, "Can not approve your own pull request")).Approve("me/app", 7);
+        Assert.False(own.Ok);
+        Assert.Contains("your own", own.Message);
+    }
+
+    [Fact]
+    public void Diff_returns_the_text_and_cuts_a_long_one()
+    {
+        var gh = new Fake("+a\r\n-b");
+        var diff = new IssueActions(gh).Diff("me/app", 3);
+        Assert.True(diff.Ok);
+        Assert.Equal("+a\n-b", diff.Text);
+        Assert.Equal("pr diff 3 -R me/app --color never", gh.Calls.Single());
+
+        var big = new IssueActions(new Fake(string.Join('\n', Enumerable.Repeat("+x", IssueActions.MaxDiffLines + 10)))).Diff("me/app", 3);
+        Assert.Equal(IssueActions.MaxDiffLines + 1, big.Text.Split('\n').Length);
+        Assert.Contains("cut here", big.Text);
+
+        Assert.Equal("", new IssueActions(new Fake("")).Diff("me/app", 3).Text);
+        Assert.False(new IssueActions(new Fake("", 1, "nope")).Diff("me/app", 3).Ok);
+    }
+
+    [Fact]
+    public void Checkout_asks_gh_for_the_pull_request()
+    {
+        var gh = new Fake();
+        Assert.True(new IssueActions(gh).Checkout("me/app", 9, "C:/work").Ok);
+        Assert.Equal("pr checkout 9 -R me/app", gh.Calls.Single());
+        var bad = new IssueActions(new Fake("", 1, "local changes would be overwritten")).Checkout("me/app", 9, "C:/work");
+        Assert.False(bad.Ok);
+        Assert.Contains("overwritten", bad.Message);
+    }
+
+    [Fact]
     public void Close_and_Reopen_name_the_item()
     {
         var gh = new Fake();

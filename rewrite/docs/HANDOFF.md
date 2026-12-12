@@ -47,7 +47,7 @@ Read this after `AGENTS.md`. Open other files only when the task needs them. Rew
 - `rewrite/r.log` is an untracked build log. Leave it alone and do not commit it.
 
 ## Next
-1. ISS-04 (labels, assign to me, approve, request changes, view diff, checkout PR, open). `GhClient` already has `ApprovePullRequest`, `RequestChanges`, `GetPullRequestDiff`; reuse or mirror them in `IssueActions`.
+1. GIST-01 (gists page: list, new public/secret, open, clone, description, delete; ps:361, 2423), then SET-01..05.
 
 ## API for MIG-01
 - Accounts: `host.Gh.ListAccountRows()` -> `.Login`, `.IsActive`

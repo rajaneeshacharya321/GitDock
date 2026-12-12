@@ -48,6 +48,25 @@
                     ToolTip.Tip="Closes the picked item. It can be reopened later." />
             <Button Content="Reopen" Command="{Binding ReopenCommand}"
                     ToolTip.Tip="Opens a closed item again." />
+            <Button Content="Assign to me" Command="{Binding AssignToMeCommand}"
+                    ToolTip.Tip="Shows everyone that you are working on the picked item." />
+          </StackPanel>
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <TextBox Text="{Binding LabelText}" MinWidth="250" PlaceholderText="bug, help wanted"
+                     ToolTip.Tip="Labels to add, separated by commas. They must already exist on GitHub." />
+            <Button Content="Add labels" Command="{Binding AddLabelsCommand}"
+                    ToolTip.Tip="Puts these labels on the picked item." />
+          </StackPanel>
+          <TextBlock Classes="muted" Text="Pull requests only:" />
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Content="View changes" Command="{Binding ViewDiffCommand}"
+                    ToolTip.Tip="Shows the changed lines in a separate window. Changes nothing." />
+            <Button Content="Approve" Command="{Binding ApproveCommand}"
+                    ToolTip.Tip="Asks you to confirm, then says this work is good. You cannot approve your own." />
+            <Button Content="Request changes" Command="{Binding RequestChangesCommand}"
+                    ToolTip.Tip="Sends what you wrote in the comment box as changes that are needed." />
+            <Button Content="Check out" Command="{Binding CheckoutCommand}"
+                    ToolTip.Tip="Switches your project folder to these changes so you can try them." />
           </StackPanel>
         </StackPanel>
       </Border>
