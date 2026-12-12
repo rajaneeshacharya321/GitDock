@@ -1,0 +1,39 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:GitDock.App.Pages.Issues"
+             xmlns:core="using:GitDock.Core"
+             x:Class="GitDock.App.Pages.Issues.IssuesView"
+             x:DataType="vm:IssuesViewModel">
+  <ScrollViewer>
+    <StackPanel Spacing="4" MaxWidth="760" HorizontalAlignment="Left">
+      <TextBlock Classes="pageTitle" Text="Issues &amp; pull requests" Margin="0,0,0,12" />
+      <Border Classes="card">
+        <StackPanel Spacing="8">
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <ComboBox ItemsSource="{Binding Kinds}" SelectedIndex="{Binding KindIndex}" MinWidth="150"
+                      ToolTip.Tip="Show issues (things to fix or do) or pull requests (work waiting to be added to the shared version)." />
+            <ComboBox ItemsSource="{Binding States}" SelectedItem="{Binding State}" MinWidth="110"
+                      ToolTip.Tip="Which ones to show: still open, already closed, or all." />
+            <Button Classes="primary" Content="Refresh" Command="{Binding RefreshCommand}"
+                    ToolTip.Tip="Reads the latest list from GitHub. Changes nothing." />
+            <Button Content="Open" Command="{Binding OpenCommand}"
+                    ToolTip.Tip="Shows the picked item in your browser, or the whole list when none is picked." />
+            <Button Content="Copy link" Command="{Binding CopyLinkCommand}"
+                    ToolTip.Tip="Copies the web address of the picked item." />
+          </StackPanel>
+          <ListBox ItemsSource="{Binding Rows}" SelectedItem="{Binding Selected}" MaxHeight="420"
+                   ToolTip.Tip="Pick an item.">
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="core:IssueRow">
+                <StackPanel>
+                  <TextBlock Text="{Binding Line}" TextWrapping="Wrap" />
+                  <TextBlock Classes="muted" Text="{Binding Info}" />
+                </StackPanel>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

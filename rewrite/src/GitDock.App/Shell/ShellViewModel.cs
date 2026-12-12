@@ -6,6 +6,7 @@ using GitDock.App.Pages.Club;
 using GitDock.App.Pages.Flow;
 using GitDock.App.Pages.History;
 using GitDock.App.Pages.Inbox;
+using GitDock.App.Pages.Issues;
 using GitDock.App.Pages.Migrate;
 using GitDock.App.Pages.People;
 using GitDock.App.Pages.Pipeline;
@@ -30,6 +31,7 @@ public sealed class ShellViewModel : ObservableBase, IShellHost
             .Register(new PageDefinition("repos", "Repositories", "GITHUB", false, true, () => new ReposViewModel(this)))
             .Register(new PageDefinition("runs", "Actions", "GITHUB", true, true, () => new RunsViewModel(this)))
         .Register(new PageDefinition("releases", "Releases", "GITHUB", true, true, () => new ReleasesViewModel(this)))
+            .Register(new PageDefinition("issues", "Issues & PRs", "GITHUB", true, true, () => new IssuesViewModel(this)))
             .Register(new PageDefinition("inbox", "Review inbox", "TEAM", true, true, () => new InboxViewModel(this)))
             .Register(new PageDefinition("pipeline", "Pipeline", "TEAM", true, true, () => new PipelineViewModel(this)))
             .Register(new PageDefinition("club", "Club setup", "TEAM", true, true, () => new ClubViewModel(this)))

@@ -95,7 +95,7 @@ Nothing is `[x]` yet, because nothing has been seen on screen by the user or run
 | REL-01 | Table (tag, title, published, Release/Draft/Pre-release) | [u] | P0 | ps:319, 1711 | `ReleaseActions.List`, Releases page. Gap: not seen on screen; not run against GitHub |
 | REL-02 | New release (next version suggested, title, notes, auto-notes, draft, pre-release, attach files), Edit, Upload files | [u] | P0 | ps:319 | `Create`, `Details`/`Edit`, `Upload`; forms are inline cards. Next tag comes from the release list (the PowerShell app used local git tags). Gap: not seen on screen; not run against GitHub |
 | REL-03 | Download, Delete (+tag), Clean old builds (keep newest N `build-<n>`), Open, Copy link | [u] | P0 | ps:319 | Download goes to a new folder each time. Clean-up asks first and can be cancelled. Gap: not seen on screen; not run against GitHub |
-| ISS-01 | Issues / Pull requests + open/closed/all; table (#, title, state/draft, author, labels or branch) | [ ] | P0 | ps:329, 1724 | |
+| ISS-01 | Issues / Pull requests + open/closed/all; table (#, title, state/draft, author, labels or branch) | [u] | P0 | ps:329, 1724 | `IssueActions.List`, Issues page ("Issues & PRs"; also Open, Copy link). Gap: not seen on screen; not run against GitHub |
 | ISS-02 | New issue, New PR (from current branch, pushes first), Comment, Close, Reopen | [ ] | P0 | ps:329 | |
 | ISS-03 | Merge PR (squash / merge commit / rebase, optionally delete branch) | [ ] | P0 | ps:329 | danger level 2; must respect club rules |
 | ISS-04 | Labels, Assign to me, Approve, Request changes, View diff, Checkout PR, Open | [ ] | P0 | ps:329 | |
