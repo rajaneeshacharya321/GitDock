@@ -22,7 +22,7 @@ Today the rewrite has 6 of the 18 pages. What is left, item by item: `rewrite/do
 | Code structure and rules for new code | `rewrite/docs/architecture.md` |
 | Look, layout, wording, UX rules | `rewrite/docs/design-system.md` |
 | Specs of ported areas | `rewrite/docs/pipeline.md`, `task-cycle.md`, `roles-and-rules.md` |
-| Product goals, non-goals, user docs | `README.md` |
+| Product goals, non-goals, user docs | `rewrite/docs/product-notes.md` (the public `README.md` is a short overview) |
 
 ## Start of a session
 
@@ -72,7 +72,7 @@ You may change these docs, including this file, when you find something wrong or
 - **Cross-platform.** The app must run on Linux. No new `explorer.exe`, `cmd /c`, `robocopy`, DPAPI, registry or backslash paths outside the `Platform` seam.
 - **Safe changes.** Destructive operations follow the danger levels in `design-system.md`. Validate every name the user types (the rules are in the PowerShell handlers).
 - **Beginners first.** Plain words in the UI (glossary in `design-system.md`), a tooltip on every control, no hidden "advanced mode".
-- **Scope.** Parity (P0) before upgrades (P2). Do not build anything listed under "What GitDock should NOT become" in `README.md`.
+- **Scope.** Parity (P0) before upgrades (P2). Do not build anything listed under "What GitDock should NOT become" in `rewrite/docs/product-notes.md`.
 - **Edits.** Prefer direct edit tools over scripts that embed backtick or quote escapes (they corrupted past log entries). New files: UTF-8, LF, no BOM. Do not rewrite a big file to change a few lines.
 - **Honesty.** If you could not verify something, say so in the log and use `[u]`, not `[x]`.
 

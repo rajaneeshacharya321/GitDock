@@ -13,3 +13,6 @@ TestResults/
 
 # Left behind by a failed NuGet run when %ProgramData% was not set
 %ProgramData%/
+
+# Local logs
+*.log
