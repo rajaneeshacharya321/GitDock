@@ -90,6 +90,14 @@
           </StackPanel>
           <TextBlock Text="{Binding Status}" TextWrapping="Wrap" />
           <TextBlock Classes="muted" Text="{Binding Steps}" />
+          <WrapPanel IsVisible="{Binding IsAndroid}">
+            <Button Margin="0,0,8,0" Content="Create signing key" Command="{Binding CreateSigningKeyCommand}"
+                    ToolTip.Tip="Adds a key to the project so new versions install over old ones. An existing key is kept." />
+            <Button Margin="0,0,8,0" Content="Install APK on phone" Command="{Binding InstallApkCommand}"
+                    ToolTip.Tip="Installs the last downloaded APK on a phone connected by USB." />
+            <Button Content="APK folder" Command="{Binding OpenApkFolderCommand}"
+                    ToolTip.Tip="Opens the folder with the last downloaded APK." />
+          </WrapPanel>
         </StackPanel>
       </Border>
     </StackPanel>

@@ -51,7 +51,7 @@ Nothing is `[x]` yet, because nothing has been seen on screen by the user or run
 | BUILD-02 | Run command inside the project before commit | [u] | P0 | ps:1219 | `PreCommand(shell).Run(cmd, folder)`; Gap: not seen on screen |
 | BUILD-03 | Android app name | [u] | P0 | ps:1172 | `AndroidApp.FindMain/SetName`; also finds the version-catalog plugin form; Gap: not seen on screen |
 | BUILD-04 | Logo -> ic_launcher + round at every density, preview, crop-to-fill, adaptive-icon warning | [u] | P0 | ps:912-940 | `LogoIcons.Apply(folder, logo, crop)` -> `IconResult(Ok, Message, Written, Note)`; Gap: preview; not seen on screen |
-| BUILD-05 | Create signing key (keytool debug key, reused) | [c] | P0 | ps:1172 | |
+| BUILD-05 | Create signing key (keytool debug key, reused) | [u] | P0 | ps:1172 | |
 | BUILD-06 | Build card: type (commit&push / Android APK / existing workflow), workflow file, Publish to Releases, Java, Gradle, task | [u] | P0 | ps:224, 1251 | Gap: not seen on screen |
 | BUILD-07 | Checkboxes: Commit & push, Build on GitHub, Pull first (rebase), Open folder when done, Starter files | [u] | P0 | ps:224 | Gap: not seen on screen |
 | BUILD-08 | Go button relabels itself and turns into Cancel | [u] | P0 | ps:1664 | Go and Cancel are two buttons that swap; Gap: not seen on screen |
@@ -65,7 +65,7 @@ Nothing is `[x]` yet, because nothing has been seen on screen by the user or run
 | BUILD-16 | Commit, pull --rebase (abort on conflict), push, or trigger workflow if nothing new | [c] | P0 | ps:1428 | `GitActions` commit/`Push` (false = nothing new)/`PullRebase`, `BuildRuns.Trigger`; Gap: no UI yet |
 | BUILD-17 | Wait for run (<=150 s to start, <=25 min, timer); on failure print key error lines | [c] | P0 | ps:1388-1428 | Core `BuildRuns.Wait` / `FailLines`, cancellable; Gap: no UI yet, not run against real GitHub |
 | BUILD-18 | Download artifacts, copy APKs to Downloads\GitDock Builds\<repo>\<App>_<time>.apk, open folder | [c] | P0 | ps:1586 | Core `BuildArtifacts.Download`; same-named APKs are numbered, not overwritten; Gap: no UI yet, opening the folder, not run against real GitHub |
-| BUILD-19 | APK folder button, Install APK on USB phone (adb, hint when signatures differ) | [c] | P0 | ps:2595 | Core `PhoneInstaller` (`FindAdb`, `Install`); Gap: no UI yet, APK folder button, not run with a phone |
+| BUILD-19 | APK folder button, Install APK on USB phone (adb, hint when signatures differ) | [u] | P0 | ps:2595 | Core `PhoneInstaller` (`FindAdb`, `Install`); Gap: no UI yet, APK folder button, not run with a phone |
 
 ## HIST - History & Branches (Phase 3)
 

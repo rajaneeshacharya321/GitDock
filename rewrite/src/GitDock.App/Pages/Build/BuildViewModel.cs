@@ -22,6 +22,7 @@ public sealed partial class BuildViewModel : PageViewModel
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(GoCommand))]
+    [NotifyCanExecuteChangedFor(nameof(CreateSigningKeyCommand))]
     private string _source = "";
 
     [ObservableProperty] private string _repo = "";
@@ -52,6 +53,12 @@ public sealed partial class BuildViewModel : PageViewModel
 
     [ObservableProperty] private string _status = "";
     [ObservableProperty] private string _steps = "";
+
+    /// <summary>The newest APK downloaded by a run on this page; Install APK uses it.</summary>
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(InstallApkCommand))]
+    [NotifyCanExecuteChangedFor(nameof(OpenApkFolderCommand))]
+    private string _lastApk = "";
 
     public bool HasWorkflow => TypeIndex != (int)BuildType.CommitOnly;
     public bool IsAndroid => TypeIndex == (int)BuildType.AndroidApk;
@@ -175,6 +182,7 @@ public sealed partial class BuildViewModel : PageViewModel
             return;
         }
         Repo = result.Repo;
+        if (result.Artifacts?.Apks is [var apk, ..]) LastApk = apk.Path;
         TypeIndex = (int)result.Type;
         Workflow = result.Workflow;
         if (result.Open is { } open) Show(open);
@@ -182,6 +190,34 @@ public sealed partial class BuildViewModel : PageViewModel
 
     [RelayCommand]
     private void Cancel() => _host.CancelJob();
+
+    private bool CanMakeKey() => !_host.IsBusy && !string.IsNullOrWhiteSpace(Source);
+
+    [RelayCommand(CanExecute = nameof(CanMakeKey))]
+    private async Task CreateSigningKeyAsync()
+    {
+        var folder = BuildSource.WorkFolder(Source.Trim(), Repo.Trim(), WorkRoot);
+        await _host.RunJobAsync("Create signing key", () =>
+        {
+            if (!Directory.Exists(folder)) return "The project folder does not exist yet. For a ZIP, run Go once first.";
+            return new SigningKey(new GitRunner(SigningKey.FindKeytool())).Create(folder).Message;
+        });
+    }
+
+    private bool CanInstall() => !_host.IsBusy && LastApk.Length > 0;
+
+    [RelayCommand(CanExecute = nameof(CanInstall))]
+    private async Task InstallApkAsync()
+    {
+        var apk = LastApk;
+        await _host.RunJobAsync("Install APK",
+            () => new PhoneInstaller(new GitRunner(PhoneInstaller.FindAdb())).Install(apk).Message);
+    }
+
+    private bool HasApk() => LastApk.Length > 0;
+
+    [RelayCommand(CanExecute = nameof(HasApk))]
+    private void OpenApkFolder() => Show(LastApk);
 
     private static string WorkRoot => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "GitDock", "work");
@@ -213,5 +249,7 @@ public sealed partial class BuildViewModel : PageViewModel
         PickFolderCommand.NotifyCanExecuteChanged();
         PickZipCommand.NotifyCanExecuteChanged();
         PickLogoCommand.NotifyCanExecuteChanged();
+        CreateSigningKeyCommand.NotifyCanExecuteChanged();
+        InstallApkCommand.NotifyCanExecuteChanged();
     }
 }

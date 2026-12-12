@@ -39,7 +39,7 @@ Read this after `AGENTS.md`. Open other files only when the task needs them. Rew
 - `rewrite/r.log` is an untracked build log. Leave it alone and do not commit it.
 
 ## Next
-1. Phase 3: the signing-key and Install-APK / APK folder buttons on the Build page (BUILD-05, 19).
+1. Build page leftovers: logo preview (BUILD-04), default message text and branch label (BUILD-01). Then the next open slice in `roadmap.md`.
 
 ## API for MIG-01
 - Accounts: `host.Gh.ListAccountRows()` -> `.Login`, `.IsActive`
